@@ -75,8 +75,53 @@
   }
 }
 
+/* Crisp, professional single-page clinical handout printing */
+.print-only-root {
+  display: none;
+}
+
+@page {
+  size: letter;
+  margin: 0.4in;
+}
+
 @media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  html,
   body {
     background: #ffffff !important;
+    color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  body.printing-pass #__next,
+  body.printing-pass > *:not(#peditalk-print-portal) {
+    display: none !important;
+  }
+
+  body.printing-pass #peditalk-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

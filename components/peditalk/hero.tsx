@@ -10,12 +10,24 @@ const spring = { type: 'spring', stiffness: 200, damping: 24 } as const
 const sample = {
   patientName: 'Maya Patel',
   age: '16',
+  weight: '118 lbs',
   relationship: 'Self / Teen' as const,
   concern: 'Sleep & Fatigue',
-  description: 'Exhausted after 9 hrs of sleep and dizzy standing up before first period.',
+  categories: ['Sleep & Fatigue', 'Headaches & Pain'],
+  customSymptoms: ['Lightheaded standing up'],
+  description: 'Exhausted after 9 hrs of sleep with afternoon headaches and dizziness before first period.',
   duration: 'A few weeks+',
+  course: 'Getting worse',
+  triggers: 'Standing up fast, long school days',
+  relievers: 'Water & lying down',
   severity: 6,
+  redFlags: ['Dizziness / fainting', 'Missed school or practice'],
+  temperature: '98.6°F',
+  medsTried: 'Ibuprofen 200mg once',
+  allergies: 'Penicillin',
+  visitGoal: 'Check if tests or labs are needed',
   question: 'Is it worth checking my iron stores?',
+  extraQuestion: 'When should I call if I feel faint?',
   passId: 'PT-7K2M',
   date: 'Today',
   time: '8:15 AM',
@@ -202,9 +214,9 @@ export function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...spring, delay: 0.65 }}
-            className="max-w-md text-pretty text-lg leading-relaxed text-muted-foreground"
+            className="max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground"
           >
-            Personalize your visit. One clean pass. Say what matters before the clock runs out.
+            Log <strong>multiple symptoms</strong> (or type any unlisted issue), meds, allergies, safety flags, and urgency — and print a crisp 1-page doctor sheet in under a minute.
           </motion.p>
 
           <motion.div
@@ -244,7 +256,11 @@ export function Hero() {
             </li>
             <li className="flex items-center gap-1.5">
               <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-              No account needed
+              Multi-symptom + custom issues
+            </li>
+            <li className="flex items-center gap-1.5">
+              <Sparkles className="size-4 text-coral" aria-hidden="true" />
+              1-page printable MD sheet
             </li>
           </motion.ul>
         </div>

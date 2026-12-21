@@ -1,4 +1,5 @@
-import type { PassData } from '@/components/peditalk/pass-card'
+import type { PassData } from '@/lib/pass-types'
+import { getAllConcerns } from '@/lib/pass-types'
 import { getUrgencyMeta } from '@/lib/share-link'
 
 async function loadQrImage(passId: string) {
@@ -26,20 +27,30 @@ export function passToText(data: PassData) {
   const who = [
     data.patientName,
     data.age ? `Age ${data.age}` : null,
+    data.weight ? `Weight ${data.weight}` : null,
     data.relationship ? `(${data.relationship})` : null,
   ]
     .filter(Boolean)
     .join(', ')
-  const urgency = data.severity ? getUrgencyMeta(data.severity).label : null
+  const urgency = getUrgencyMeta(data.severity, data.redFlags)
+  const allSymptoms = getAllConcerns(data)
   const stamp = [data.date, data.time].filter(Boolean).join(' · ')
   return [
-    `PediTalk Checkup Pass — ${stamp}`,
+    `PediTalk Pediatric Checkup Pass — ${stamp}`,
+    `URGENCY: ${urgency.label}`,
     ...(who ? [`Patient: ${who}`] : []),
-    `Primary Issue: ${data.concern}`,
+    `Concerns: ${allSymptoms.join(', ')}`,
     ...(data.description ? [`What happened: ${data.description}`] : []),
-    `How long: ${data.duration}`,
-    ...(urgency ? [`Urgency / Impact: ${urgency}`] : []),
+    `Duration: ${data.duration}${data.course ? ` · ${data.course}` : ''}`,
+    ...(data.triggers ? [`Triggers / Worsens: ${data.triggers}`] : []),
+    ...(data.relievers ? [`What helps: ${data.relievers}`] : []),
+    ...(data.temperature ? [`Temperature: ${data.temperature}`] : []),
+    ...(data.redFlags?.length ? [`Associated flags: ${data.redFlags.join(', ')}`] : ['Associated flags: None checked']),
+    ...(data.medsTried ? [`Meds / Home care tried: ${data.medsTried}`] : []),
+    ...(data.allergies ? [`Allergies: ${data.allergies}`] : []),
+    ...(data.visitGoal ? [`Visit Goal: ${data.visitGoal}`] : []),
     `Priority Question: ${data.question}`,
+    ...(data.extraQuestion ? [`Second Question: ${data.extraQuestion}`] : []),
     `Pass ID: ${data.passId}`,
   ].join('\n')
 }
@@ -63,26 +74,26 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number) {
 
 export async function downloadPassPng(data: PassData) {
   const scale = 2
-  const W = 420
+  const W = 440
   const font = getComputedStyle(document.body).fontFamily
   const mono = 'ui-monospace, monospace'
   const ivory = '#FAF8F5'
   const ink = '#111827'
-  const urgency = getUrgencyMeta(data.severity)
+  const urgency = getUrgencyMeta(data.severity, data.redFlags)
+  const allSymptoms = getAllConcerns(data).join(' · ')
 
   const measure = document.createElement('canvas').getContext('2d')
   if (!measure) return
-  measure.font = `700 28px ${font}`
-  const concernLines = wrap(measure, data.concern, W - 56)
-  measure.font = `500 14px ${font}`
+  measure.font = `700 22px ${font}`
+  const concernLines = wrap(measure, allSymptoms || data.concern, W - 56).slice(0, 3)
+  measure.font = `500 13px ${font}`
   const descLines = data.description ? wrap(measure, data.description, W - 56).slice(0, 4) : []
   measure.font = `600 15px ${font}`
   const qLines = wrap(measure, data.question, W - 88).slice(0, 3)
+  const hasSafety = Boolean(data.allergies || data.temperature || data.medsTried)
+  const safetyH = hasSafety ? 58 : 0
 
-  const hasPatient = Boolean(data.patientName || data.age)
-  const patientBlock = hasPatient ? 52 : 0
-  const descBlock = descLines.length ? descLines.length * 19 + 28 : 0
-  const H = 370 + patientBlock + concernLines.length * 32 + descBlock + qLines.length * 21
+  const H = 415 + concernLines.length * 26 + descLines.length * 18 + qLines.length * 21 + safetyH
 
   const canvas = document.createElement('canvas')
   canvas.width = W * scale
@@ -91,131 +102,138 @@ export async function downloadPassPng(data: PassData) {
   if (!ctx) return
   ctx.scale(scale, scale)
 
-  ctx.fillStyle = ivory
-  ctx.fillRect(0, 0, W, H)
-
   ctx.fillStyle = '#059669'
   ctx.beginPath()
   ctx.roundRect(0, 0, W, H, 28)
   ctx.fill()
 
-  // Header
-  ctx.fillStyle = ivory
-  ctx.font = `700 22px ${font}`
-  ctx.fillText('PediTalk', 28, 44)
-  ctx.textAlign = 'right'
-  ctx.font = `600 10px ${font}`
-  ctx.globalAlpha = 0.8
-  ctx.fillText('CHECKUP PASS', W - 28, 36)
-  ctx.globalAlpha = 1
-  ctx.font = `500 11px ${mono}`
-  ctx.fillText([data.date, data.time].filter(Boolean).join(' · '), W - 28, 52)
-  ctx.textAlign = 'left'
-
-  const label = (text: string, x: number, y: number) => {
-    ctx.globalAlpha = 0.78
-    ctx.font = `600 10px ${font}`
-    ctx.fillText(text.toUpperCase(), x, y)
-    ctx.globalAlpha = 1
-  }
-
-  let y = 84
-
-  if (hasPatient) {
-    ctx.fillStyle = 'rgba(250,248,245,0.14)'
-    ctx.beginPath()
-    ctx.roundRect(28, y - 16, W - 56, 46, 12)
-    ctx.fill()
-    ctx.fillStyle = ivory
-    ctx.font = `700 16px ${font}`
-    const nameLine = [data.patientName || 'Patient', data.age ? `Age ${data.age}` : null].filter(Boolean).join(' · ')
-    ctx.fillText(nameLine, 40, y + 6)
-    ctx.font = `600 11px ${font}`
-    ctx.globalAlpha = 0.85
-    ctx.fillText(data.relationship || 'Self / Teen', 40, y + 22)
-    ctx.globalAlpha = 1
-    y += patientBlock + 10
-  }
-
-  // Primary issue + urgency pill
-  label('Primary issue', 28, y)
-  const pillText = data.severity ? urgency.label.toUpperCase() : 'LOW · 3/10'
-  ctx.font = `700 10px ${mono}`
-  const pillW = ctx.measureText(pillText).width + 18
+  // Urgency top stripe
   ctx.fillStyle = urgency.accentHex
   ctx.beginPath()
-  ctx.roundRect(W - 28 - pillW, y - 12, pillW, 20, 10)
+  ctx.roundRect(0, 0, W, 38, [28, 28, 0, 0])
   ctx.fill()
-  ctx.fillStyle = data.severity && data.severity >= 4 && data.severity <= 7 ? ink : ivory
-  ctx.textAlign = 'center'
-  ctx.fillText(pillText, W - 28 - pillW / 2, y + 2)
+  ctx.fillStyle = urgency.level === 'Moderate' ? ink : '#FFFFFF'
+  ctx.font = `800 11px ${mono}`
+  ctx.fillText(urgency.label, 24, 24)
+  ctx.textAlign = 'right'
+  ctx.fillText(data.passId, W - 24, 24)
   ctx.textAlign = 'left'
 
+  // Header
   ctx.fillStyle = ivory
-  ctx.font = `700 28px ${font}`
-  concernLines.forEach((l, i) => ctx.fillText(l, 28, y + 32 + i * 32))
-  y += 32 + concernLines.length * 32
+  ctx.font = `800 20px ${font}`
+  ctx.fillText('PediTalk Checkup Pass', 24, 68)
+  ctx.textAlign = 'right'
+  ctx.font = `500 11px ${mono}`
+  ctx.globalAlpha = 0.85
+  ctx.fillText([data.date, data.time].filter(Boolean).join(' · '), W - 24, 67)
+  ctx.globalAlpha = 1
+  ctx.textAlign = 'left'
 
-  if (descLines.length) {
-    label('What happened', 28, y)
-    ctx.font = `500 14px ${font}`
-    descLines.forEach((l, i) => ctx.fillText(l, 28, y + 20 + i * 19))
-    y += descLines.length * 19 + 34
-  } else {
-    y += 8
+  let y = 92
+  // Patient box
+  ctx.fillStyle = 'rgba(250,248,245,0.14)'
+  ctx.beginPath()
+  ctx.roundRect(24, y, W - 48, 46, 12)
+  ctx.fill()
+  ctx.fillStyle = ivory
+  ctx.font = `700 15px ${font}`
+  const patientParts = [data.patientName || 'Patient', data.age ? `Age ${data.age}` : null, data.weight || null]
+    .filter(Boolean)
+    .join(' · ')
+  ctx.fillText(patientParts, 36, y + 20)
+  ctx.font = `600 11px ${font}`
+  ctx.globalAlpha = 0.85
+  ctx.fillText(data.relationship || 'Self / Teen', 36, y + 36)
+  ctx.globalAlpha = 1
+  y += 66
+
+  const label = (text: string, x: number, ly: number) => {
+    ctx.fillStyle = ivory
+    ctx.globalAlpha = 0.75
+    ctx.font = `700 10px ${mono}`
+    ctx.fillText(text.toUpperCase(), x, ly)
+    ctx.globalAlpha = 1
   }
 
-  label('How long', 28, y)
-  ctx.textAlign = 'right'
-  label('Pass ID', W - 28, y)
-  ctx.font = `600 15px ${mono}`
-  ctx.fillText(data.passId, W - 28, y + 22)
-  ctx.textAlign = 'left'
-  ctx.font = `600 15px ${font}`
-  ctx.fillText(data.duration, 28, y + 22)
+  label('Presenting concerns', 24, y)
+  ctx.fillStyle = ivory
+  ctx.font = `700 22px ${font}`
+  concernLines.forEach((l, i) => ctx.fillText(l, 24, y + 24 + i * 26))
+  y += 24 + concernLines.length * 26
 
-  y += 48
+  if (descLines.length) {
+    label('What happened', 24, y)
+    ctx.font = `500 13px ${font}`
+    descLines.forEach((l, i) => ctx.fillText(l, 24, y + 18 + i * 18))
+    y += descLines.length * 18 + 28
+  }
+
+  label('Duration & course', 24, y)
+  ctx.font = `600 14px ${font}`
+  ctx.fillText(`${data.duration}${data.course ? ` · ${data.course}` : ''}`, 24, y + 19)
+  y += 38
+
+  if (hasSafety) {
+    ctx.fillStyle = 'rgba(17,24,39,0.22)'
+    ctx.beginPath()
+    ctx.roundRect(24, y, W - 48, 44, 12)
+    ctx.fill()
+    ctx.fillStyle = ivory
+    ctx.font = `600 11px ${font}`
+    const safetyLine = [
+      data.temperature ? `Temp: ${data.temperature}` : null,
+      data.allergies ? `Allergies: ${data.allergies}` : null,
+      data.medsTried ? `Meds: ${data.medsTried}` : null,
+    ]
+      .filter(Boolean)
+      .join('  ·  ')
+    ctx.fillText(safetyLine.slice(0, 62), 36, y + 26)
+    y += 58
+  }
+
+  // Divider
   ctx.fillStyle = ivory
   ctx.beginPath()
-  ctx.arc(0, y, 12, 0, Math.PI * 2)
-  ctx.arc(W, y, 12, 0, Math.PI * 2)
+  ctx.arc(0, y, 11, 0, Math.PI * 2)
+  ctx.arc(W, y, 11, 0, Math.PI * 2)
   ctx.fill()
   ctx.setLineDash([6, 6])
   ctx.strokeStyle = 'rgba(250,248,245,0.35)'
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(20, y)
-  ctx.lineTo(W - 20, y)
+  ctx.moveTo(18, y)
+  ctx.lineTo(W - 18, y)
   ctx.stroke()
   ctx.setLineDash([])
+  y += 26
 
-  y += 30
-  label('Priority question for the doctor', 28, y)
+  label('Priority question for the doctor', 24, y)
   ctx.font = `600 15px ${font}`
-  const boxH = qLines.length * 21 + 24
+  const boxH = qLines.length * 21 + 22
   ctx.fillStyle = '#F97316'
   ctx.beginPath()
-  ctx.roundRect(28, y + 10, W - 56, boxH, 16)
+  ctx.roundRect(24, y + 10, W - 48, boxH, 14)
   ctx.fill()
   ctx.fillStyle = ink
-  qLines.forEach((l, i) => ctx.fillText(l, 44, y + 36 + i * 21))
+  qLines.forEach((l, i) => ctx.fillText(l, 38, y + 34 + i * 21))
 
-  const qrBoxY = H - 148
+  const qrBoxY = H - 134
   ctx.fillStyle = ivory
   ctx.beginPath()
-  ctx.roundRect(28, qrBoxY, W - 56, 120, 16)
+  ctx.roundRect(24, qrBoxY, W - 48, 110, 16)
   ctx.fill()
 
   const qrImage = await loadQrImage(data.passId)
-  if (qrImage) ctx.drawImage(qrImage, 42, qrBoxY + 14, 92, 92)
+  if (qrImage) ctx.drawImage(qrImage, 36, qrBoxY + 12, 86, 86)
 
   ctx.fillStyle = ink
-  ctx.font = `600 11px ${mono}`
-  ctx.fillText('SCAN FOR CLINICAL', 150, qrBoxY + 50)
-  ctx.fillText('SUMMARY PAGE', 150, qrBoxY + 67)
+  ctx.font = `700 10px ${mono}`
+  ctx.fillText('SCAN FOR FULL CLINICAL', 138, qrBoxY + 46)
+  ctx.fillText('SUMMARY & PRINT VIEW', 138, qrBoxY + 62)
   ctx.fillStyle = '#5B6170'
-  ctx.font = `500 12px ${font}`
-  ctx.fillText('Standalone read-only view.', 150, qrBoxY + 90)
+  ctx.font = `500 11px ${font}`
+  ctx.fillText('Opens standalone doctor report.', 138, qrBoxY + 84)
 
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
   if (!blob) return

@@ -2,15 +2,17 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Copy, Download, Trash2, WalletCards } from 'lucide-react'
+import { Check, Copy, Download, Printer, Trash2, WalletCards } from 'lucide-react'
 import { useSavedPasses } from '@/lib/saved-passes'
 import { downloadPassPng, passToText } from '@/lib/pass-export'
 import { PassCard } from './pass-card'
+import { usePrintPass } from './print-provider'
 
 const spring = { type: 'spring', stiffness: 380, damping: 30 } as const
 
 export function SavedPasses() {
   const { passes, remove } = useSavedPasses()
+  const { printPass } = usePrintPass()
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const copy = async (id: string, text: string) => {
@@ -61,21 +63,29 @@ export function SavedPasses() {
               <div className="flex w-full max-w-sm items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => downloadPassPng(p)}
-                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-card text-sm font-semibold ring-1 ring-border hover:bg-secondary"
+                  onClick={() => printPass(p)}
+                  className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-95"
                 >
-                  <Download className="size-4" aria-hidden="true" />
+                  <Printer className="size-3.5" aria-hidden="true" />
+                  Print
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadPassPng(p)}
+                  className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-card text-xs font-semibold ring-1 ring-border hover:bg-secondary"
+                >
+                  <Download className="size-3.5" aria-hidden="true" />
                   Image
                 </button>
                 <button
                   type="button"
                   onClick={() => copy(p.passId, passToText(p))}
-                  className="flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-card text-sm font-semibold ring-1 ring-border hover:bg-secondary"
+                  className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-card text-xs font-semibold ring-1 ring-border hover:bg-secondary"
                 >
                   {copiedId === p.passId ? (
-                    <Check className="size-4 text-primary" aria-hidden="true" />
+                    <Check className="size-3.5 text-primary" aria-hidden="true" />
                   ) : (
-                    <Copy className="size-4" aria-hidden="true" />
+                    <Copy className="size-3.5" aria-hidden="true" />
                   )}
                   <span aria-live="polite">{copiedId === p.passId ? 'Copied' : 'Copy'}</span>
                 </button>

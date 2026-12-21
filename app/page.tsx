@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp, ClipboardCheck, ListPlus, Printer } from 'lucide-react'
 import { AppShell } from '@/components/peditalk/app-shell'
 import { BodyGuide } from '@/components/peditalk/body-guide'
 import { CaseChallenge } from '@/components/peditalk/case-challenge'
@@ -23,8 +23,48 @@ function PediTalkApp() {
       <main>
         <Hero />
 
-        <section id="pass" className="scroll-mt-28 px-4 py-16 sm:px-5 md:scroll-mt-24 lg:py-24">
-          <SectionHeading eyebrow="Personalized · 30 seconds" title="Build Your Checkup Pass" />
+        {/* Crisp 3-pillar editorial value strip */}
+        <section aria-label="How PediTalk works" className="px-4 pb-6 pt-2 sm:px-5">
+          <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
+            {[
+              {
+                icon: ListPlus,
+                step: '01',
+                title: 'Multiple + Custom Symptoms',
+                body: 'Pick every category that fits and add any unlisted issue as a custom chip — never squeezed into one box.',
+              },
+              {
+                icon: ClipboardCheck,
+                step: '02',
+                title: 'Clinical Context Doctors Need',
+                body: 'Timeline, pattern, triggers, temp, meds tried, known allergies, weight for dosing, and a safety-flag check.',
+              },
+              {
+                icon: Printer,
+                step: '03',
+                title: 'Urgency-Coded Printout & QR',
+                body: 'Print a crisp 1-page clinic handout with a bold color-coded urgency banner, or share a clutter-free summary link.',
+              },
+            ].map(({ icon: Icon, step, title, body }) => (
+              <Reveal
+                key={step}
+                className="flex flex-col gap-3 rounded-[1.75rem] border border-border bg-card p-6 shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-mono text-xs font-bold text-coral">{step}</span>
+                </div>
+                <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
+                <p className="text-pretty text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+
+        <section id="pass" className="scroll-mt-28 px-4 py-16 sm:px-5 md:scroll-mt-24 lg:py-20">
+          <SectionHeading eyebrow="4-step clinical intake" title="Build Your Detailed Checkup Pass" />
           <Reveal>
             <CheckupStepper />
           </Reveal>

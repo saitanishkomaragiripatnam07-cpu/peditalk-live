@@ -118,15 +118,23 @@ export function BodyGuide() {
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ ...spring, delay: 0.2 }}
-                className="flex gap-4 rounded-3xl bg-coral/10 p-4"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-coral/10 p-4"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral text-coral-foreground">
-                  <Sparkles className="size-5" aria-hidden="true" />
-                </span>
-                <div className="flex flex-col gap-1">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fun body fact</p>
-                  <p className="text-pretty text-base font-semibold leading-relaxed">{active.fact}</p>
+                <div className="flex items-start gap-4">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral text-coral-foreground">
+                    <Sparkles className="size-5" aria-hidden="true" />
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fun body fact</p>
+                    <p className="text-pretty text-base font-semibold leading-relaxed">{active.fact}</p>
+                  </div>
                 </div>
+                <a
+                  href="#pass"
+                  className="inline-flex h-10 items-center rounded-full bg-foreground px-4 text-xs font-semibold text-background transition-transform hover:-translate-y-0.5"
+                >
+                  Add to Checkup Pass
+                </a>
               </motion.div>
             </motion.article>
           ) : (
