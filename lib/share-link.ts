@@ -153,6 +153,8 @@ export function buildShareUrl(data: PassData, origin: string) {
   if (data.extraQuestion) compact.q2 = data.extraQuestion.slice(0, 160)
   if (data.visitGoal) compact.g = data.visitGoal.slice(0, 80)
   if (data.time) compact.tm = data.time
+  if (data.vitals) compact.vt = data.vitals.slice(0, 240)
+  if (data.pinnedQuestions?.length) compact.pq = data.pinnedQuestions.slice(0, 8)
 
   const encoded = toBase64Url(JSON.stringify(compact))
   return `${origin}/?pass=${encoded}`
@@ -178,6 +180,8 @@ export type SharedSummary = {
   temperature: string
   medsTried: string
   allergies: string
+  vitals: string
+  pinnedQuestions: string[]
   id: string
   date: string
   time: string
@@ -203,6 +207,8 @@ export function summaryToPassData(summary: SharedSummary): PassData {
     temperature: summary.temperature,
     medsTried: summary.medsTried,
     allergies: summary.allergies,
+    vitals: summary.vitals,
+    pinnedQuestions: summary.pinnedQuestions,
     question: summary.question,
     extraQuestion: summary.extraQuestion,
     visitGoal: summary.visitGoal,
@@ -244,6 +250,8 @@ export function parseSharedSummary(params: URLSearchParams): SharedSummary | nul
             temperature: clean(obj.tp, 30),
             medsTried: clean(obj.md, 200),
             allergies: clean(obj.al, 180),
+            vitals: clean(obj.vt, 300),
+            pinnedQuestions: cleanArray(obj.pq, 8, 160),
             id: clean(obj.id, 16),
             date: clean(obj.dt, 40),
             time: clean(obj.tm, 24),
@@ -284,6 +292,8 @@ export function parseSharedSummary(params: URLSearchParams): SharedSummary | nul
     temperature: '',
     medsTried: '',
     allergies: '',
+    vitals: '',
+    pinnedQuestions: [],
     id: clean(params.get('id'), 16),
     date: clean(params.get('date'), 40),
     time: clean(params.get('time'), 24),

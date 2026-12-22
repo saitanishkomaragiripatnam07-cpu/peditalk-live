@@ -5,6 +5,7 @@ import { AlertTriangle, Pill, ShieldAlert, Thermometer, UserRound } from 'lucide
 import { LogoMark } from './logo'
 import { getAllConcerns, hasHighRiskFlag, type PassData } from '@/lib/pass-types'
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
+import { buildSbar } from '@/lib/clinical'
 import { cn } from '@/lib/utils'
 
 export type Relationship = 'Self / Teen' | 'Child' | 'Family Member'
@@ -14,10 +15,12 @@ export function PassCard({
   data,
   className,
   notchClassName = 'bg-background',
+  showSbar = false,
 }: {
   data: PassData
   className?: string
   notchClassName?: string
+  showSbar?: boolean
 }) {
   const origin = useOrigin()
   const shareUrl = origin ? buildShareUrl(data, origin) : ''
@@ -189,6 +192,48 @@ export function PassCard({
           <p className="text-[11px] font-semibold opacity-85">{`Goal: ${data.visitGoal}`}</p>
         )}
       </div>
+
+      {/* Doctor-ready 30-second SBAR script */}
+      {showSbar && (() => {
+        const sbar = buildSbar(data)
+        const rows = [
+          { key: 'S', label: 'Situation', value: sbar.situation },
+          { key: 'B', label: 'Background', value: sbar.background },
+          { key: 'A', label: 'Assessment', value: sbar.assessment },
+          { key: 'R', label: 'Request', value: sbar.request },
+        ]
+        return (
+          <div className="mt-4 flex flex-col gap-1.5 px-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">
+              30-second SBAR script
+            </p>
+            <div className="flex flex-col gap-1 rounded-2xl bg-foreground/20 p-2.5">
+              {rows.map((row) => (
+                <p key={row.key} className="text-[10.5px] font-medium leading-snug">
+                  <span className="mr-1.5 inline-flex size-4 items-center justify-center rounded bg-coral align-middle font-mono text-[9px] font-extrabold text-coral-foreground">
+                    {row.key}
+                  </span>
+                  <span className="line-clamp-2 align-middle">{row.value}</span>
+                </p>
+              ))}
+            </div>
+            {data.vitals && (
+              <p className="text-[10.5px] font-semibold leading-snug opacity-90">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">Vitals: </span>
+                {data.vitals}
+              </p>
+            )}
+            {data.pinnedQuestions && data.pinnedQuestions.length > 0 && (
+              <div className="flex flex-col gap-0.5 text-[10.5px] font-semibold leading-snug opacity-90">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">Pinned questions</span>
+                {data.pinnedQuestions.map((q) => (
+                  <span key={q}>• {q}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })()}
 
       {/* Scannable QR Code */}
       <div className="m-5 mt-4 flex items-center gap-3.5 rounded-2xl bg-primary-foreground p-3 text-foreground">

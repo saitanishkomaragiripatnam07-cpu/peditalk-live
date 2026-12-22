@@ -31,11 +31,12 @@ function isPass(value: unknown): value is PassData {
     'time',
     'category',
     'note',
+    'vitals',
   ]
   for (const key of optionalStrings) {
     if (v[key] != null && typeof v[key] !== 'string') return false
   }
-  const optionalArrays = ['categories', 'customSymptoms', 'redFlags']
+  const optionalArrays = ['categories', 'customSymptoms', 'redFlags', 'pinnedQuestions']
   for (const key of optionalArrays) {
     if (v[key] != null && !isStringArray(v[key])) return false
   }

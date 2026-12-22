@@ -19,6 +19,7 @@ import { Logo } from './logo'
 import { usePrintPass } from './print-provider'
 import { getAllConcerns, hasHighRiskFlag } from '@/lib/pass-types'
 import { getUrgencyMeta, summaryToPassData, type SharedSummary } from '@/lib/share-link'
+import { buildSbar } from '@/lib/clinical'
 import { cn } from '@/lib/utils'
 
 export function FamilySummary({ summary }: { summary: SharedSummary }) {
@@ -28,6 +29,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
   const allSymptoms = getAllConcerns(passData)
   const flagged = hasHighRiskFlag(summary.redFlags)
   const generated = [summary.date, summary.time].filter(Boolean).join(' · ')
+  const sbar = buildSbar(passData)
   const patientTitle = [
     summary.patientName || 'Patient',
     summary.age ? `Age ${summary.age}` : null,
@@ -261,6 +263,30 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
               )}
             </div>
           )}
+
+          {/* Doctor-ready SBAR */}
+          <div className="flex flex-col gap-2.5">
+            <p className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+              <Stethoscope className="size-4" aria-hidden="true" />
+              Doctor-Ready 30-Second SBAR
+            </p>
+            <div className="flex flex-col gap-2 rounded-2xl border border-primary/25 bg-primary/5 p-4 text-sm leading-relaxed">
+              <p><strong className="text-primary">S:</strong> {sbar.situation}</p>
+              <p><strong className="text-primary">B:</strong> {sbar.background}</p>
+              <p><strong className="text-primary">A:</strong> {sbar.assessment}</p>
+              <p><strong className="text-primary">R:</strong> {sbar.request}</p>
+              {summary.vitals && (
+                <p className="border-t border-primary/20 pt-2 text-xs font-semibold text-muted-foreground">
+                  Vitals: {summary.vitals}
+                </p>
+              )}
+              {summary.pinnedQuestions.length > 0 && (
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Pinned questions: {summary.pinnedQuestions.join(' · ')}
+                </p>
+              )}
+            </div>
+          </div>
 
           {/* Action Bar */}
           <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">

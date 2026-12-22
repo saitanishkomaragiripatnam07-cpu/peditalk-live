@@ -4,6 +4,7 @@ import { useEffect, useState, type PointerEvent } from 'react'
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import { ArrowDown, HeartPulse, Lock, ShieldCheck, Sparkles } from 'lucide-react'
 import { PassCard } from './pass-card'
+import { useAppNav } from './navigation-context'
 
 const spring = { type: 'spring', stiffness: 200, damping: 24 } as const
 
@@ -157,6 +158,7 @@ function TiltCard() {
 }
 
 export function Hero() {
+  const { navigate } = useAppNav()
   return (
     <section className="relative overflow-hidden">
       <div
@@ -227,6 +229,10 @@ export function Hero() {
           >
             <motion.a
               href="#pass"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('pass')
+              }}
               whileTap={{ scale: 0.95 }}
               whileHover={{ y: -3, scale: 1.02 }}
               className="group flex h-14 items-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background shadow-lg shadow-foreground/20"
@@ -236,6 +242,10 @@ export function Hero() {
             </motion.a>
             <motion.a
               href="#guide"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('guide')
+              }}
               whileTap={{ scale: 0.95 }}
               whileHover={{ y: -3 }}
               className="flex h-14 items-center rounded-full border-2 border-border bg-card px-7 text-base font-semibold"

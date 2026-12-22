@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { LogoMark } from './logo'
 import { getAllConcerns, hasHighRiskFlag, type PassData } from '@/lib/pass-types'
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
+import { buildSbar, getDosingReferences } from '@/lib/clinical'
 
 export function ClinicalPrintSheet({ data }: { data: PassData }) {
   const origin = useOrigin()
@@ -13,6 +14,8 @@ export function ClinicalPrintSheet({ data }: { data: PassData }) {
   const flagged = hasHighRiskFlag(data.redFlags)
   const generated = [data.date, data.time].filter(Boolean).join(' · ')
   const patientName = data.patientName || 'Patient'
+  const sbar = buildSbar(data)
+  const dosingRef = getDosingReferences(data.weight).references[0]
 
   return (
     <article
@@ -250,6 +253,38 @@ export function ClinicalPrintSheet({ data }: { data: PassData }) {
           <p className="mt-1.5 border-t border-[#FDBA74] pt-1.5 text-xs font-semibold text-[#374151]">
             Additional question: “{data.extraQuestion}”
           </p>
+        )}
+      </section>
+
+      {/* Doctor-Ready SBAR Script */}
+      <section className="print-avoid-break mt-3 rounded-xl border border-[#059669]/35 bg-[#ECFDF5]/60 p-3.5">
+        <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#047857]">
+          Doctor-Ready 30-Second SBAR Script
+        </p>
+        <div className="mt-1.5 flex flex-col gap-1.5 text-[11.5px] leading-snug text-[#111827]">
+          <p><strong className="font-mono text-[10px] text-[#047857]">S:</strong> {sbar.situation}</p>
+          <p><strong className="font-mono text-[10px] text-[#047857]">B:</strong> {sbar.background}</p>
+          <p><strong className="font-mono text-[10px] text-[#047857]">A:</strong> {sbar.assessment}</p>
+          <p><strong className="font-mono text-[10px] text-[#047857]">R:</strong> {sbar.request}</p>
+        </div>
+        {(dosingRef || data.vitals || (data.pinnedQuestions && data.pinnedQuestions.length > 0)) && (
+          <div className="mt-2 flex flex-col gap-1 border-t border-[#059669]/20 pt-1.5 text-[10.5px] leading-snug text-[#374151]">
+            {dosingRef && (
+              <p>
+                <strong>Weight-based OTC reference ({data.weight}):</strong> {dosingRef.drug} {dosingRef.doseRange}, {dosingRef.frequency}; {dosingRef.maxDaily}. Confirm with clinician/pharmacist.
+              </p>
+            )}
+            {data.vitals && (
+              <p>
+                <strong>Vitals:</strong> {data.vitals}
+              </p>
+            )}
+            {data.pinnedQuestions && data.pinnedQuestions.length > 0 && (
+              <p>
+                <strong>Pinned questions:</strong> {data.pinnedQuestions.join(' · ')}
+              </p>
+            )}
+          </div>
         )}
       </section>
 

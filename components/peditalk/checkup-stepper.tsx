@@ -8,6 +8,8 @@ import {
   ArrowRight,
   BookmarkPlus,
   Check,
+  ClipboardList,
+  Copy,
   Download,
   ExternalLink,
   Maximize2,
@@ -17,6 +19,7 @@ import {
   RotateCcw,
   Share2,
   ShieldAlert,
+  Stethoscope,
   UserRound,
   X,
 } from 'lucide-react'
@@ -25,6 +28,7 @@ import {
   COURSE_OPTIONS,
   getAllConcerns,
   hasHighRiskFlag,
+  makePassId,
   RED_FLAG_OPTIONS,
   SYMPTOM_PROMPT_CHIPS,
   VISIT_GOALS,
@@ -32,7 +36,10 @@ import {
 import { concerns, durations, questions } from '@/lib/peditalk-data'
 import { useSavedPasses } from '@/lib/saved-passes'
 import { useProfile } from '@/lib/session'
-import { downloadPassPng, passToText } from '@/lib/pass-export'
+import { downloadPassPng, passToPortalText, passToText } from '@/lib/pass-export'
+import { evaluateTriage, getDosingReferences } from '@/lib/clinical'
+import { usePinnedQuestions } from '@/lib/pinned-questions'
+import { useAppNav } from './navigation-context'
 import { PassCard, type PassData, type Relationship } from './pass-card'
 import { usePrintPass } from './print-provider'
 import { Modal } from './modal'
@@ -41,12 +48,6 @@ import { cn } from '@/lib/utils'
 const spring = { type: 'spring', stiffness: 360, damping: 32 } as const
 const relationships: Relationship[] = ['Self / Teen', 'Child', 'Family Member']
 const stepLabels = ['Patient', 'Symptoms', 'Context', 'Urgency & Ask']
-
-function makePassId() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  const bytes = crypto.getRandomValues(new Uint8Array(4))
-  return 'PT-' + Array.from(bytes, (b) => chars[b % chars.length]).join('')
-}
 
 function defaultRelationshipForRole(role?: string): Relationship {
   if (role === 'parent') return 'Child'
@@ -58,6 +59,8 @@ export function CheckupStepper() {
   const origin = useOrigin()
   const { save, isSaved } = useSavedPasses()
   const { printPass } = usePrintPass()
+  const { passImport, clearImport } = useAppNav()
+  const pinned = usePinnedQuestions()
 
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
@@ -96,12 +99,88 @@ export function CheckupStepper() {
   const [copied, setCopied] = useState(false)
   const [doctorViewOpen, setDoctorViewOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [vitalsNote, setVitalsNote] = useState('')
+  const [draftPassId, setDraftPassId] = useState<string | null>(null)
+  const [followUpOf, setFollowUpOf] = useState<string | null>(null)
+  const [copiedPortal, setCopiedPortal] = useState(false)
 
   useEffect(() => {
     if (!profile) return
     setPatientName((current) => current || profile.name)
     setRelationship((current) => (current === 'Self / Teen' ? defaultRelationshipForRole(profile.role) : current))
   }, [profile])
+
+  // Apply cross-module imports (Body Guide, Vitals, Playbook, Saved follow-up copy)
+  useEffect(() => {
+    if (!passImport) return
+    const imp = passImport
+    if (imp.fullPass) {
+      const p = imp.fullPass
+      const ids = concerns.filter((c) => (p.categories ?? []).includes(c.label)).map((c) => c.id)
+      setPatientName(p.patientName || '')
+      setAge(p.age || '')
+      setWeight(p.weight || '')
+      setRelationship(p.relationship || 'Self / Teen')
+      setSelectedIds(ids)
+      setCustomSymptoms(p.customSymptoms ? [...p.customSymptoms] : [])
+      setDescription(p.description || '')
+      const dur = durations.find((d) => d.label === p.duration)
+      setDurationId(dur?.id || '')
+      setCourse(p.course || '')
+      setTriggers(p.triggers || '')
+      setRelievers(p.relievers || '')
+      setRedFlags(p.redFlags ? [...p.redFlags] : [])
+      setTemperature(p.temperature || '')
+      setMedsTried(p.medsTried || '')
+      setAllergies(p.allergies || '')
+      setSeverity(typeof p.severity === 'number' ? p.severity : 4)
+      setVisitGoal(p.visitGoal || '')
+      setQuestion(p.question || '')
+      setExtraQuestion(p.extraQuestion || '')
+      setVitalsNote(p.vitals || '')
+      setDraftPassId(p.passId)
+      setFollowUpOf(imp.sourcePassId || null)
+      setPass(null)
+      setError(null)
+      setDirection(-1)
+      setStep(0)
+      clearImport(imp.nonce)
+      return
+    }
+    if (imp.concernId) setSelectedIds((prev) => (prev.includes(imp.concernId!) ? prev : [...prev, imp.concernId!]))
+    if (imp.customSymptoms?.length) {
+      setCustomSymptoms((prev) => {
+        const merged = [...prev]
+        for (const sym of imp.customSymptoms ?? []) {
+          if (!merged.some((s) => s.toLowerCase() === sym.toLowerCase())) merged.push(sym)
+        }
+        return merged.slice(0, 8)
+      })
+    }
+    if (imp.concernLabel) {
+      const label = imp.concernLabel
+      setCustomSymptoms((prev) => (prev.some((s) => s.toLowerCase() === label.toLowerCase()) ? prev : [...prev, label]).slice(0, 8))
+    }
+    if (imp.description) {
+      setDescription((prev) => {
+        const add = imp.description!.trim()
+        if (!add) return prev
+        if (prev.toLowerCase().includes(add.toLowerCase())) return prev
+        return (prev.trim() ? `${prev.trim()} ${add}` : add).slice(0, 420)
+      })
+    }
+    if (imp.temperature) setTemperature(imp.temperature)
+    if (imp.vitals) setVitalsNote(imp.vitals)
+    if (imp.redFlags?.length) setRedFlags((prev) => Array.from(new Set([...prev, ...(imp.redFlags ?? [])])))
+    if (imp.question) setQuestion((prev) => prev || imp.question!)
+    if (imp.extraQuestion) setExtraQuestion(imp.extraQuestion.slice(0, 160))
+    if (typeof imp.step === 'number') {
+      setDirection(1)
+      setStep(imp.step)
+    }
+    setError(null)
+    clearImport(imp.nonce)
+  }, [passImport, clearImport])
 
   const selectedLabels = concerns.filter((c) => selectedIds.includes(c.id)).map((c) => c.label)
   const selectedDuration = durations.find((d) => d.id === durationId)
@@ -110,6 +189,18 @@ export function CheckupStepper() {
   const saved = pass ? isSaved(pass.passId) : false
   const shareUrl = pass && origin ? buildShareUrl(pass, origin) : ''
   const totalSelectedSymptoms = selectedLabels.length + customSymptoms.length
+  const dosing = getDosingReferences(weight)
+  const triage = evaluateTriage({
+    symptomIds: selectedIds,
+    customSymptoms,
+    concernLabels: selectedLabels,
+    description,
+    durationId,
+    course,
+    redFlags,
+    temperature,
+    age,
+  })
 
   const goTo = (nextStep: number) => {
     setError(null)
@@ -211,7 +302,9 @@ export function CheckupStepper() {
       visitGoal,
       question: question.trim(),
       extraQuestion: extraQuestion.trim(),
-      passId: pass?.passId || makePassId(),
+      passId: draftPassId || pass?.passId || makePassId(),
+      vitals: vitalsNote.trim() || undefined,
+      pinnedQuestions: pinned.questions.length > 0 ? [...pinned.questions] : undefined,
       date: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       time: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
     }
@@ -249,6 +342,10 @@ export function CheckupStepper() {
     setCopied(false)
     setDoctorViewOpen(false)
     setShareOpen(false)
+    setVitalsNote('')
+    setDraftPassId(null)
+    setFollowUpOf(null)
+    setCopiedPortal(false)
     setStep(0)
   }
 
@@ -285,6 +382,17 @@ export function CheckupStepper() {
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
       setCopied(false)
+    }
+  }
+
+  const copyPortal = async () => {
+    if (!pass) return
+    try {
+      await navigator.clipboard.writeText(passToPortalText(pass))
+      setCopiedPortal(true)
+      window.setTimeout(() => setCopiedPortal(false), 2200)
+    } catch {
+      setCopiedPortal(false)
     }
   }
 
@@ -350,6 +458,16 @@ export function CheckupStepper() {
 
       {/* Step Body */}
       <div className="relative px-5 pb-7 pt-6 sm:px-8 sm:pb-9 sm:pt-8">
+        {followUpOf && !done && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-coral/15 px-4 py-2.5 text-xs font-semibold text-foreground ring-1 ring-coral/35">
+            <span>
+              Follow-up copy of <strong>{followUpOf}</strong> · updating pass <strong>{draftPassId}</strong>.
+            </span>
+            <button type="button" onClick={() => setFollowUpOf(null)} className="text-[11px] font-bold underline-offset-2 hover:underline">
+              Dismiss
+            </button>
+          </div>
+        )}
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           {/* STEP 1: PATIENT */}
           {step === 0 && (
@@ -417,6 +535,46 @@ export function CheckupStepper() {
                   />
                 </label>
               </div>
+
+              {weight.trim() ? (
+                dosing.references.length > 0 ? (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 text-sm font-extrabold">
+                        <ClipboardList className="size-4 text-primary" aria-hidden="true" />
+                        Weight-based OTC dosing reference
+                      </p>
+                      <span className="rounded-full bg-card px-2.5 py-1 font-mono text-[10px] font-bold text-primary ring-1 ring-primary/25">
+                        {dosing.weight.lbs} lbs · {dosing.weight.kg} kg
+                        {dosing.weight.assumedUnit ? ` (assumed ${dosing.weight.assumedUnit})` : ''}
+                      </span>
+                    </div>
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {dosing.references.map((ref) => (
+                        <div key={ref.drug} className="flex flex-col gap-1 rounded-2xl bg-card p-3 ring-1 ring-border">
+                          <p className="text-xs font-extrabold">{ref.drug}</p>
+                          <p className="text-sm font-bold text-primary">{ref.doseRange}</p>
+                          <p className="text-[11px] font-semibold text-muted-foreground">{ref.volumeRange}</p>
+                          <p className="text-[11px] leading-snug text-foreground/90">{ref.frequency}</p>
+                          <p className="text-[11px] font-bold text-foreground/90">{ref.maxDaily}</p>
+                          <ul className="mt-0.5 flex flex-col gap-0.5 text-[10.5px] leading-snug text-muted-foreground">
+                            {ref.cautions.map((c) => (
+                              <li key={c}>• {c}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[10.5px] leading-snug text-muted-foreground">
+                      Educational reference only — not a prescription. Confirm the exact product, concentration, and dose with your pediatrician or pharmacist.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Add a number like “55 lbs” or “25 kg” to see weight-based dosing references.
+                  </p>
+                )
+              ) : null}
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="text-sm font-bold">Relationship</legend>
@@ -804,6 +962,52 @@ export function CheckupStepper() {
                 )}
               </div>
 
+              {/* Smart triage assistant */}
+              <div
+                className={cn(
+                  'flex flex-col gap-2.5 rounded-2xl border-2 p-4',
+                  triage.level === 'emergency' && 'border-red-600 bg-red-50 text-red-950',
+                  triage.level === 'urgent' && 'border-red-500/60 bg-red-50/70 text-red-950',
+                  triage.level === 'soon' && 'border-amber-500/60 bg-amber-50 text-amber-950',
+                  triage.level === 'routine' && 'border-primary/30 bg-primary/5 text-foreground',
+                )}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-sm font-extrabold">
+                    <Stethoscope className="size-4" aria-hidden="true" />
+                    Smart triage check
+                  </p>
+                  <span className="rounded-full bg-card px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ring-1 ring-foreground/15">
+                    {triage.label}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold leading-relaxed">{triage.advice}</p>
+                {triage.reasons.length > 0 && (
+                  <ul className="flex flex-col gap-1 text-[11px] font-semibold leading-relaxed">
+                    {triage.reasons.map((r) => (
+                      <li key={r}>• {r}</li>
+                    ))}
+                  </ul>
+                )}
+                {triage.suggestedFlags.some((f) => !redFlags.includes(f)) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span className="text-[11px] font-bold opacity-80">Suggested safety flags:</span>
+                    {triage.suggestedFlags
+                      .filter((f) => !redFlags.includes(f))
+                      .map((flag) => (
+                        <button
+                          key={flag}
+                          type="button"
+                          onClick={() => toggleFlag(flag)}
+                          className="rounded-full bg-card px-2.5 py-1 text-[11px] font-bold ring-1 ring-foreground/15 hover:bg-secondary"
+                        >
+                          + {flag}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+
               {/* Temp, Meds Tried, Known Allergies */}
               <div className="grid gap-3 sm:grid-cols-3">
                 <label className="flex flex-col gap-1.5 text-sm font-bold">
@@ -962,6 +1166,48 @@ export function CheckupStepper() {
                 </div>
               </fieldset>
 
+              {(pinned.questions.length > 0 || vitalsNote.trim()) && (
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/35 p-4">
+                  {vitalsNote.trim() && (
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Attached vitals</p>
+                        <p className="mt-0.5 text-sm font-semibold leading-snug">{vitalsNote}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setVitalsNote('')}
+                        aria-label="Remove attached vitals"
+                        className="rounded-full p-1 text-muted-foreground hover:bg-card hover:text-foreground"
+                      >
+                        <X className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                  {pinned.questions.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Pinned from Playbook</p>
+                      {pinned.questions.map((q) => (
+                        <div
+                          key={q}
+                          className="flex items-start justify-between gap-2 rounded-xl bg-card px-3 py-2 text-xs font-semibold ring-1 ring-border"
+                        >
+                          <span>“{q}”</span>
+                          <button
+                            type="button"
+                            onClick={() => pinned.remove(q)}
+                            aria-label={`Remove pinned question: ${q}`}
+                            className="shrink-0 text-muted-foreground hover:text-coral"
+                          >
+                            <X className="size-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Priority Question + Optional 2nd Question */}
               <div className="flex flex-col gap-2.5">
                 <label className="flex flex-col gap-1.5 text-sm font-bold">
@@ -1043,6 +1289,11 @@ export function CheckupStepper() {
               transition={spring}
               className="flex flex-col items-center gap-6"
             >
+              {followUpOf && (
+                <p className="rounded-full bg-coral/15 px-4 py-1.5 text-xs font-bold text-foreground ring-1 ring-coral/35">
+                  Updated follow-up of {followUpOf} · saved as {pass.passId}
+                </p>
+              )}
               <div className="flex flex-col items-center gap-1 text-center">
                 <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
                   Clinical Pass {pass.passId} · Ready for check-in
@@ -1062,7 +1313,7 @@ export function CheckupStepper() {
                   transition={{ type: 'spring', stiffness: 130, damping: 16 }}
                   style={{ transformStyle: 'preserve-3d' }}
                 >
-                  <PassCard data={pass} notchClassName="bg-card" />
+                  <PassCard data={pass} showSbar notchClassName="bg-card" />
                 </motion.div>
               </div>
 
@@ -1076,11 +1327,11 @@ export function CheckupStepper() {
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  onClick={() => setDoctorViewOpen(true)}
+                  onClick={copyPortal}
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
                 >
-                  <Maximize2 className="size-4 shrink-0" aria-hidden="true" />
-                  Show to Doctor
+                  {copiedPortal ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Copy className="size-4 shrink-0" aria-hidden="true" />}
+                  <span aria-live="polite">{copiedPortal ? 'Copied for Portal!' : 'Copy for MyChart / Portal'}</span>
                 </motion.button>
                 <motion.button
                   type="button"
@@ -1089,21 +1340,37 @@ export function CheckupStepper() {
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25"
                 >
                   <Printer className="size-4 shrink-0" aria-hidden="true" />
-                  Print / Save PDF
+                  Print Clean Clinical Sheet
                 </motion.button>
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  onClick={handleShare}
+                  onClick={() => downloadPassPng(pass)}
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-coral px-4 text-sm font-semibold text-coral-foreground shadow-lg shadow-coral/25"
                 >
-                  {copied ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Share2 className="size-4 shrink-0" aria-hidden="true" />}
-                  <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Link / QR'}</span>
+                  <Download className="size-4 shrink-0" aria-hidden="true" />
+                  Download Wallet Pass
                 </motion.button>
               </motion.div>
 
               {/* Secondary utilities */}
               <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDoctorViewOpen(true)}
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
+                >
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
+                  Show to Doctor
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
+                >
+                  {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Share2 className="size-3.5" aria-hidden="true" />}
+                  <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Link / QR'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => save(pass)}
@@ -1115,14 +1382,6 @@ export function CheckupStepper() {
                 >
                   {saved ? <Check className="size-3.5" aria-hidden="true" /> : <BookmarkPlus className="size-3.5" aria-hidden="true" />}
                   {saved ? 'Saved in browser' : 'Save to browser'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => downloadPassPng(pass)}
-                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
-                >
-                  <Download className="size-3.5" aria-hidden="true" />
-                  Save Image
                 </button>
                 <button
                   type="button"

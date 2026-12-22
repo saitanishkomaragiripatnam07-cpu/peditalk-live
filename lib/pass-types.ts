@@ -68,6 +68,9 @@ export type PassData = {
   temperature?: string // e.g., 101.4°F
   medsTried?: string // Home remedies / medications given
   allergies?: string // Known allergies
+  // Imported context
+  vitals?: string // Imported vitals / hydration reading summary
+  pinnedQuestions?: string[] // Questions pinned from the Playbook
   // Visit Priorities
   question: string // Primary priority question for doctor
   extraQuestion?: string // Optional second question
@@ -79,6 +82,12 @@ export type PassData = {
   // Legacy compatibility fields
   category?: string
   note?: string
+}
+
+export function makePassId() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(4))
+  return 'PT-' + Array.from(bytes, (b) => chars[b % chars.length]).join('')
 }
 
 export function getAllConcerns(data: Pick<PassData, 'concern' | 'categories' | 'customSymptoms' | 'category'>): string[] {
