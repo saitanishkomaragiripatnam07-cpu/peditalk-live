@@ -26,6 +26,7 @@ function isPass(value: unknown): value is PassData {
     'temperature',
     'medsTried',
     'allergies',
+    'conditions',
     'extraQuestion',
     'visitGoal',
     'time',

@@ -35,6 +35,7 @@ export function createBrowserStore<T>(opts: {
 
   function subscribe(listener: () => void) {
     listeners.add(listener)
+    if (typeof window === 'undefined') return () => listeners.delete(listener)
     const unsubProfile = subscribeProfile(() => {
       cache = null
       listener()

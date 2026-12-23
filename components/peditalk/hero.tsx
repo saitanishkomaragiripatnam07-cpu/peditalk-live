@@ -5,34 +5,10 @@ import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } fro
 import { ArrowDown, HeartPulse, Lock, ShieldCheck, Sparkles } from 'lucide-react'
 import { PassCard } from './pass-card'
 import { useAppNav } from './navigation-context'
+import { SAMPLE_PASS as sample, makeSamplePass } from '@/lib/sample-pass'
+import { useLang, b } from '@/lib/i18n'
 
 const spring = { type: 'spring', stiffness: 200, damping: 24 } as const
-
-const sample = {
-  patientName: 'Maya Patel',
-  age: '16',
-  weight: '118 lbs',
-  relationship: 'Self / Teen' as const,
-  concern: 'Sleep & Fatigue',
-  categories: ['Sleep & Fatigue', 'Headaches & Pain'],
-  customSymptoms: ['Lightheaded standing up'],
-  description: 'Exhausted after 9 hrs of sleep with afternoon headaches and dizziness before first period.',
-  duration: 'A few weeks+',
-  course: 'Getting worse',
-  triggers: 'Standing up fast, long school days',
-  relievers: 'Water & lying down',
-  severity: 6,
-  redFlags: ['Dizziness / fainting', 'Missed school or practice'],
-  temperature: '98.6°F',
-  medsTried: 'Ibuprofen 200mg once',
-  allergies: 'Penicillin',
-  visitGoal: 'Check if tests or labs are needed',
-  question: 'Is it worth checking my iron stores?',
-  extraQuestion: 'When should I call if I feel faint?',
-  passId: 'PT-7K2M',
-  date: 'Today',
-  time: '8:15 AM',
-}
 
 const headline = ['Walk', 'into', 'your', 'next', 'checkup']
 
@@ -158,7 +134,16 @@ function TiltCard() {
 }
 
 export function Hero() {
-  const { navigate } = useAppNav()
+  const { navigate, importToPass } = useAppNav()
+  const { lang } = useLang()
+  const [sampleOn, setSampleOn] = useState(false)
+
+  const loadSample = () => {
+    setSampleOn(true)
+    importToPass({ fullPass: makeSamplePass(), step: 3, sourcePassId: undefined })
+    window.setTimeout(() => setSampleOn(false), 1600)
+  }
+
   return (
     <section className="relative overflow-hidden">
       <div
@@ -208,7 +193,7 @@ export function Hero() {
               transition={{ ...spring, delay: 0.55 }}
               className="inline-block"
             >
-              in 30 seconds.
+              {b(lang, 'in 30 seconds.', 'en 30 segundos.')}
             </motion.span>
           </h1>
 
@@ -218,7 +203,11 @@ export function Hero() {
             transition={{ ...spring, delay: 0.65 }}
             className="max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground"
           >
-            Log <strong>multiple symptoms</strong> (or type any unlisted issue), meds, allergies, safety flags, and urgency — and print a crisp 1-page doctor sheet in under a minute.
+            {b(
+              lang,
+              'Log multiple symptoms (or type any unlisted issue), meds, allergies, safety flags, and urgency — and print a crisp 1-page doctor sheet in under a minute.',
+              'Anota varios síntomas (o escribe cualquiera no listado), medicamentos, alergias, señales de seguridad y urgencia — e imprime una hoja clara de 1 página en menos de un minuto.',
+            )}
           </motion.p>
 
           <motion.div
@@ -244,14 +233,35 @@ export function Hero() {
               href="#guide"
               onClick={(e) => {
                 e.preventDefault()
-                navigate('guide')
+                navigate('learn')
               }}
               whileTap={{ scale: 0.95 }}
               whileHover={{ y: -3 }}
               className="flex h-14 items-center rounded-full border-2 border-border bg-card px-7 text-base font-semibold"
             >
-              Explore the body guide
+              {b(lang, 'Explore the body guide', 'Explorar la guía del cuerpo')}
             </motion.a>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ ...spring, delay: 0.82 }}
+            className="flex flex-wrap items-center justify-center gap-2 lg:justify-start"
+          >
+            <button
+              type="button"
+              onClick={loadSample}
+              aria-pressed={sampleOn}
+              className="flex h-11 items-center gap-2 rounded-full border-2 border-dashed border-primary/45 bg-primary/5 px-4 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+            >
+              {sampleOn
+                ? b(lang, 'Sample loaded — opening pass…', 'Ejemplo cargado — abriendo pase…')
+                : b(lang, 'Try sample (Maya Patel)', 'Probar ejemplo (Maya Patel)')}
+            </button>
+            <span className="text-xs font-medium text-muted-foreground">
+              {b(lang, 'Guest Mode · nothing leaves this device', 'Modo invitado · nada sale de este dispositivo')}
+            </span>
           </motion.div>
 
           <motion.ul
@@ -275,7 +285,7 @@ export function Hero() {
           </motion.ul>
         </div>
 
-        <div className="relative flex w-full flex-1 justify-center py-6">
+        <div id="tour-pass" className="relative flex w-full flex-1 justify-center py-6">
           <TiltCard />
           <FloatingChip className="-left-2 top-[42%] sm:left-0 lg:-left-8" delay={1}>
             <span className="flex size-9 items-center justify-center rounded-xl bg-coral/15 text-coral">

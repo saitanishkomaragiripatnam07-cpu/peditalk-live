@@ -10,9 +10,14 @@ export type Profile = {
   email: string
   role: Role
   provider: AuthProvider
+  /** True only when a real cloud auth session (Supabase) issued this profile. */
+  cloud?: boolean
 }
 
 const PROFILE_KEY = 'peditalk:profile'
+const PENDING_ROLE_KEY = 'peditalk:oauth-role'
+const PENDING_STATE_KEY = 'peditalk:oauth-state'
+const SESSION_KEY = 'peditalk:supabase-session'
 const ROLES: Role[] = ['teen', 'parent', 'premed']
 const listeners = new Set<() => void>()
 let memory: Profile | null | undefined
@@ -88,6 +93,112 @@ function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
 }
 
+/* ------------------------------------------------------------------ */
+/* Env-gated real Google OAuth through Supabase Auth (no SDK needed)   */
+/* ------------------------------------------------------------------ */
+
+export const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '')
+export const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ''
+
+/** True only when both public Supabase env vars exist. Demo mode never fakes cloud sync. */
+export function isCloudAuthConfigured() {
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_URL.startsWith('https://'))
+}
+
+export function startGoogleOAuth(role: Role): string | null {
+  if (typeof window === 'undefined') return 'Sign-in needs a browser.'
+  if (!isCloudAuthConfigured()) {
+    return 'Cloud sign-in is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to enable 1-tap Google sign-in.'
+  }
+  try {
+    const state = crypto.randomUUID().replace(/-/g, '')
+    window.sessionStorage.setItem(PENDING_ROLE_KEY, role)
+    window.sessionStorage.setItem(PENDING_STATE_KEY, state)
+    const redirectTo = `${window.location.origin}/?auth=callback`
+    const params = new URLSearchParams({
+      provider: 'google',
+      redirect_to: redirectTo,
+      scopes: 'email profile',
+      state,
+      flow_type: 'implicit',
+    })
+    window.location.assign(`${SUPABASE_URL}/auth/v1/authorize?${params.toString()}`)
+    return null
+  } catch {
+    return 'Could not start Google sign-in in this browser.'
+  }
+}
+
+export function cancelPendingOAuth() {
+  try {
+    window.sessionStorage.removeItem(PENDING_ROLE_KEY)
+    window.sessionStorage.removeItem(PENDING_STATE_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+function readPendingRole(): Role {
+  try {
+    const value = window.sessionStorage.getItem(PENDING_ROLE_KEY) as Role | null
+    return value && ROLES.includes(value) ? value : 'teen'
+  } catch {
+    return 'teen'
+  }
+}
+
+function nameFromMetadata(meta: Record<string, unknown>, email: string) {
+  const full = meta.full_name ?? meta.name
+  if (typeof full === 'string' && full.trim()) return full.trim()
+  return email.split('@')[0] || 'PediTalk user'
+}
+
+/**
+ * Completes a Supabase implicit-flow redirect. Returns an error string or null.
+ * Call once on mount of the workspace when the URL contains auth params.
+ */
+export async function completeOAuthCallback(): Promise<string | null> {
+  if (typeof window === 'undefined' || !isCloudAuthConfigured()) return null
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const accessToken = hash.get('access_token')
+  const errorDescription = hash.get('error_description') || new URLSearchParams(window.location.search).get('error_description')
+  if (errorDescription) {
+    cancelPendingOAuth()
+    return errorDescription
+  }
+  if (!accessToken) return null
+
+  try {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${accessToken}` },
+    })
+    if (!response.ok) return 'Google sign-in could not be verified. Try again.'
+    const user = (await response.json()) as { email?: string; user_metadata?: Record<string, unknown> }
+    const email = user.email ?? ''
+    if (!email) return 'Google did not return an email address.'
+    const role = readPendingRole()
+    const name = nameFromMetadata(user.user_metadata ?? {}, email)
+    mergeLocalDataOnSignIn(email)
+    persist({ name, email, role, provider: 'google', cloud: true })
+    try {
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify({ accessToken, email }))
+      window.sessionStorage.removeItem(PENDING_ROLE_KEY)
+      window.sessionStorage.removeItem(PENDING_STATE_KEY)
+    } catch {
+      /* ignore */
+    }
+    // Strip tokens from the URL so they are not copied or bookmarked.
+    window.history.replaceState(null, '', window.location.pathname)
+    return null
+  } catch {
+    return 'Google sign-in could not be verified. Check your connection.'
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Safe local merge on first sign-in                                   */
+/* ------------------------------------------------------------------ */
+
 function readJson(key: string): unknown {
   try {
     return JSON.parse(window.localStorage.getItem(key) ?? 'null')
@@ -97,7 +208,74 @@ function readJson(key: string): unknown {
 }
 
 function asRecord(value: unknown) {
-  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+function asList(value: unknown) {
+  return Array.isArray(value) ? value : []
+}
+
+/** Union arrays by a stable key. Existing (user-scoped / cloud) records win. */
+function mergeById(existing: unknown[], local: unknown[], keyOf: (item: Record<string, unknown>) => string | null) {
+  const seen = new Set<string>()
+  const merged: unknown[] = []
+  for (const item of existing) {
+    const record = asRecord(item)
+    const key = record ? keyOf(record) : null
+    if (key) seen.add(key)
+    merged.push(item)
+  }
+  for (const item of local) {
+    const record = asRecord(item)
+    if (!record) continue
+    const key = keyOf(record)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    merged.push(item)
+  }
+  return merged
+}
+
+function mergeLocalArray(anonKey: string, userKey: string, limit: number, keyOf: (item: Record<string, unknown>) => string | null, maxLen = 120) {
+  const existing = asList(readJson(userKey))
+  const local = asList(readJson(anonKey))
+  if (local.length === 0) return
+  const merged = mergeById(existing, local, keyOf).slice(0, limit)
+  window.localStorage.setItem(userKey, JSON.stringify(merged))
+  void maxLen
+}
+
+/** Merge local saved-passes, family-profiles, visit-notes and pinned-questions without overwriting existing records. */
+export function mergeLocalDataOnSignIn(emailInput: string) {
+  const email = emailInput.trim().toLowerCase()
+  if (!email) return
+  mergeLocalArray('peditalk:saved-passes', `peditalk:u:${email}:passes`, 60, (v) =>
+    typeof v.passId === 'string' ? v.passId : null,
+  )
+  mergeLocalArray('peditalk:family-profiles', `peditalk:u:${email}:family-profiles`, 24, (v) =>
+    typeof v.id === 'string'
+      ? v.id
+      : typeof v.name === 'string'
+        ? `${v.name.toLowerCase()}|${String(v.age ?? '')}`
+        : null,
+  )
+  mergeLocalArray('peditalk:pinned-questions', `peditalk:u:${email}:pinned`, 40, (v) =>
+    typeof v === 'string' ? v.trim().toLowerCase() : null,
+  )
+
+  // Visit notes are a map keyed by passId: keep existing entries, add missing local ones.
+  const existingNotes = asRecord(readJson(`peditalk:u:${email}:visit-notes`)) ?? {}
+  const localNotes = asRecord(readJson('peditalk:visit-notes')) ?? {}
+  const localKeys = Object.keys(localNotes).filter((key) => !(key in existingNotes))
+  if (localKeys.length > 0) {
+    const merged: Record<string, unknown> = { ...existingNotes }
+    for (const key of localKeys) merged[key] = localNotes[key]
+    window.localStorage.setItem(`peditalk:u:${email}:visit-notes`, JSON.stringify(merged))
+  }
+
+  // Progress stores: keep the better value, never lower an existing cloud/device score.
+  migrateWellness(email)
+  migrateQuiz(email)
 }
 
 function num(record: Record<string, unknown> | null, key: string) {
@@ -106,25 +284,6 @@ function num(record: Record<string, unknown> | null, key: string) {
 
 function str(record: Record<string, unknown> | null, key: string) {
   return typeof record?.[key] === 'string' ? (record[key] as string) : null
-}
-
-function migratePasses(email: string) {
-  const dest = `peditalk:u:${email}:passes`
-  const list = [...asList(readJson(dest)), ...asList(readJson('peditalk:saved-passes'))]
-  const seen = new Set<string>()
-  const merged: unknown[] = []
-  for (const item of list) {
-    if (!item || typeof item !== 'object') continue
-    const id = (item as { passId?: unknown }).passId
-    if (typeof id !== 'string' || seen.has(id)) continue
-    seen.add(id)
-    merged.push(item)
-  }
-  window.localStorage.setItem(dest, JSON.stringify(merged.slice(0, 30)))
-}
-
-function asList(value: unknown) {
-  return Array.isArray(value) ? value : []
 }
 
 function migrateWellness(email: string) {
@@ -183,8 +342,8 @@ function persist(next: Profile) {
 }
 
 /**
- * Stores a local profile. Swap the body of `continueWithGoogle` for Firebase
- * `signInWithPopup` or Supabase `signInWithOAuth`, then pass that user here.
+ * Device-only profile. Runs the safe local merge into the user-scoped keys.
+ * It is labelled as device-only in the UI and never claims cloud sync.
  */
 export function signIn(input: Profile): string | null {
   const name = input.name.trim().replace(/\s+/g, ' ')
@@ -194,10 +353,8 @@ export function signIn(input: Profile): string | null {
   if (!ROLES.includes(input.role)) return 'Choose a role.'
   const emailKey = email.toLowerCase()
   try {
-    migratePasses(emailKey)
-    migrateWellness(emailKey)
-    migrateQuiz(emailKey)
-    persist({ name, email, role: input.role, provider: input.provider })
+    mergeLocalDataOnSignIn(emailKey)
+    persist({ name, email, role: input.role, provider: input.provider, cloud: false })
   } catch {
     return 'This browser blocked saving. Check storage settings.'
   }
@@ -222,6 +379,7 @@ export function signOut() {
     }
     memory = null
     window.localStorage.removeItem(PROFILE_KEY)
+    window.localStorage.removeItem(SESSION_KEY)
   } catch {
     memory = null
   }

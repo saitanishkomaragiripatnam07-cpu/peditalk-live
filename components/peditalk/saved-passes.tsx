@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   GitCompareArrows,
+  HeartHandshake,
   Printer,
   QrCode,
   Search,
@@ -18,11 +19,14 @@ import {
 } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useSavedPasses } from '@/lib/saved-passes'
+import { removeVisitNote } from '@/lib/visit-notes'
 import { downloadPassPng, passToPortalText } from '@/lib/pass-export'
 import { buildSbar, evaluateTriage } from '@/lib/clinical'
 import { getAllConcerns, makePassId, type PassData } from '@/lib/pass-types'
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
 import { PassCard } from './pass-card'
+import { HandoffSharePanel } from './handoff-share-panel'
+import { VisitNotesDrawer } from './visit-notes-drawer'
 import { usePrintPass } from './print-provider'
 import { Modal } from './modal'
 import { useAppNav } from './navigation-context'
@@ -88,6 +92,46 @@ function compareRows(a: PassData, b: PassData) {
   ]
 }
 
+/** Co-parent diff: concise "what changed since last visit" for the same patient. */
+function CoParentDiff({ current, previous }: { current: PassData; previous: PassData }) {
+  const rows = compareRows(previous, current).filter(
+    (row) =>
+      row.label !== 'Date & time' &&
+      row.a.trim().toLowerCase() !== row.b.trim().toLowerCase(),
+  )
+  if (rows.length === 0) return null
+  return (
+    <details className="w-full max-w-sm rounded-2xl border border-coral/40 bg-coral/[0.06] px-4 py-3 open:bg-coral/[0.09]">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-extrabold text-foreground">
+        <span className="flex items-center gap-1.5">
+          <GitCompareArrows className="size-4 text-coral" aria-hidden="true" />
+          What changed since last visit
+          <span className="rounded-full bg-coral/20 px-2 py-0.5 font-mono text-[9px] font-bold text-[#9A3412]">
+            {rows.length} change{rows.length === 1 ? '' : 's'}
+          </span>
+        </span>
+        <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+          vs {previous.passId}
+        </span>
+      </summary>
+      <ul className="mt-2.5 flex flex-col gap-1.5">
+        {rows.map((row) => (
+          <li key={row.label} className="rounded-xl bg-card px-3 py-2 text-[11px] leading-snug ring-1 ring-border">
+            <p className="font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{row.label}</p>
+            <p className="mt-0.5 font-medium text-muted-foreground line-through decoration-foreground/30">
+              {row.a || '—'}
+            </p>
+            <p className="font-bold text-foreground">→ {row.b || '—'}</p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[9.5px] leading-snug text-muted-foreground">
+        A plain summary for co-parents and caregivers. Not a medical record.
+      </p>
+    </details>
+  )
+}
+
 export function SavedPasses() {
   const { passes, remove, save } = useSavedPasses()
   const { printPass } = usePrintPass()
@@ -99,6 +143,7 @@ export function SavedPasses() {
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [sharePass, setSharePass] = useState<PassData | null>(null)
   const [shareCopied, setShareCopied] = useState(false)
+  const [handoffPass, setHandoffPass] = useState<PassData | null>(null)
 
   const filtered = useMemo(
     () => passes.filter((pass) => passMatches(pass, query, filter)),
@@ -277,6 +322,13 @@ export function SavedPasses() {
             const urgency = getUrgencyMeta(p.severity, p.redFlags)
             const comparing = compareIds.includes(p.passId)
             const sbar = buildSbar(p)
+            const sourceIndex = passes.findIndex((item) => item.passId === p.passId)
+            const previousSamePatient = passes
+              .slice(sourceIndex + 1)
+              .find(
+                (item) =>
+                  (item.patientName || '').trim().toLowerCase() === (p.patientName || '').trim().toLowerCase(),
+              )
             return (
               <motion.li
                 key={p.passId}
@@ -312,7 +364,11 @@ export function SavedPasses() {
                   </button>
                 </div>
 
-                <PassCard data={p} showSbar notchClassName="bg-background" />
+                <PassCard data={p} showSbar careAction notchClassName="bg-background" />
+
+                {previousSamePatient && <CoParentDiff current={p} previous={previousSamePatient} />}
+
+                <VisitNotesDrawer passId={p.passId} />
 
                 <div className="grid w-full max-w-sm grid-cols-2 gap-2">
                   <button
@@ -352,6 +408,14 @@ export function SavedPasses() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => setHandoffPass(p)}
+                    className="col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-full bg-coral/15 text-xs font-semibold text-foreground ring-1 ring-coral/35 hover:bg-coral/25"
+                  >
+                    <HeartHandshake className="size-3.5" aria-hidden="true" />
+                    Clinic Handoff Link (expires, no login)
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => copy(p.passId, sbar.full)}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-card text-xs font-semibold ring-1 ring-border hover:bg-secondary"
                   >
@@ -364,7 +428,10 @@ export function SavedPasses() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => remove(p.passId)}
+                    onClick={() => {
+                      remove(p.passId)
+                      removeVisitNote(p.passId)
+                    }}
                     className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-card text-xs font-semibold text-coral ring-1 ring-border hover:bg-coral/10"
                     aria-label={`Delete pass ${p.passId}`}
                   >
@@ -394,6 +461,11 @@ export function SavedPasses() {
           </button>
         </div>
       )}
+
+      {/* Expiring, revocable no-license clinic handoff modal */}
+      <Modal open={Boolean(handoffPass)} onClose={() => setHandoffPass(null)} labelledBy="handoff-share-title">
+        {handoffPass ? <HandoffSharePanel pass={handoffPass} onClose={() => setHandoffPass(null)} /> : null}
+      </Modal>
 
       {/* Quick-share QR clinical view modal */}
       <Modal

@@ -29,6 +29,7 @@ function isSubscriber(value: unknown): value is Subscriber {
 
 function read(): Subscriber[] {
   if (cache) return cache
+  if (typeof window === 'undefined') return EMPTY
   try {
     const parsed = JSON.parse(window.localStorage.getItem(KEY) ?? '[]')
     cache = Array.isArray(parsed) ? parsed.filter(isSubscriber) : []
@@ -50,6 +51,7 @@ function write(next: Subscriber[]) {
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
+  if (typeof window === 'undefined') return () => listeners.delete(listener)
   const onStorage = (event: StorageEvent) => {
     if (event.key === KEY) {
       cache = null

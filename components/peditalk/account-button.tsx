@@ -74,7 +74,12 @@ export function AccountButton() {
           >
             <p className="px-2 text-sm font-bold">{profile.name}</p>
             <p className="px-2 text-xs text-muted-foreground">
-              {roleLabel(profile.role)} · {profile.provider === 'google' ? 'Google' : 'Email'}
+              {roleLabel(profile.role)} · {profile.cloud ? 'Google (cloud session)' : profile.provider === 'google' ? 'Google · this device' : 'Email · this device'}
+            </p>
+            <p className="mx-2 mt-2 rounded-xl bg-secondary/70 px-2.5 py-2 text-[10.5px] font-semibold leading-snug text-muted-foreground">
+              {profile.cloud
+                ? 'Signed in with Google. Local passes, profiles, notes, and pinned questions were merged without overwriting existing records.'
+                : 'Device-only profile — data stays in this browser and does not sync to the cloud.'}
             </p>
             <p className="mt-3 rounded-2xl bg-secondary px-3 py-2 text-sm font-semibold">
               {wellness.streak > 0 ? `${wellness.streak}-day streak` : 'No streak yet'}

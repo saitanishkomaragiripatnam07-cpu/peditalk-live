@@ -1,3 +1,5 @@
+'use client'
+
 import { useSyncExternalStore } from 'react'
 import type { PassData } from '@/lib/pass-types'
 import { hasHighRiskFlag } from '@/lib/pass-types'
@@ -7,7 +9,7 @@ const noopSubscribe = () => () => {}
 export function useOrigin() {
   return useSyncExternalStore(
     noopSubscribe,
-    () => window.location.origin,
+    () => (typeof window === 'undefined' ? '' : window.location.origin),
     () => '',
   )
 }
@@ -213,7 +215,7 @@ export function summaryToPassData(summary: SharedSummary): PassData {
     extraQuestion: summary.extraQuestion,
     visitGoal: summary.visitGoal,
     passId: summary.id || 'PT-PASS',
-    date: summary.date || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    date: summary.date || '',
     time: summary.time,
   }
 }

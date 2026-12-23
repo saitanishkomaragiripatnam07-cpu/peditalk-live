@@ -2,25 +2,41 @@
 
 import { useCallback, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, Cloud, ShieldCheck, Smartphone, X } from 'lucide-react'
 import { Modal } from './modal'
 import { SPRING } from '@/lib/motion'
-import { continueWithEmail, continueWithGoogle, type Role } from '@/lib/session'
+import {
+  continueWithEmail,
+  continueWithGoogle,
+  isCloudAuthConfigured,
+  startGoogleOAuth,
+  type Role,
+} from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 const roles: { id: Role; label: string }[] = [
   { id: 'teen', label: 'Teen' },
   { id: 'parent', label: 'Parent' },
-  { id: 'premed', label: 'Pre-Med Student' },
+  { id: 'premed', label: 'Pre-Med' },
 ]
+
+function GoogleGlyph() {
+  return (
+    <span className="flex size-7 items-center justify-center rounded-full bg-background text-sm font-extrabold text-foreground">
+      G
+    </span>
+  )
+}
 
 export function SignInModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const close = useCallback(() => onClose(), [onClose])
+  const cloud = isCloudAuthConfigured()
   const [path, setPath] = useState<'choose' | 'google' | 'email'>('choose')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('teen')
   const [error, setError] = useState<string | null>(null)
+  const [redirecting, setRedirecting] = useState(false)
 
   const reset = () => {
     setPath('choose')
@@ -28,6 +44,22 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
     setEmail('')
     setRole('teen')
     setError(null)
+    setRedirecting(false)
+  }
+
+  const googleAction = () => {
+    setError(null)
+    if (cloud) {
+      setRedirecting(true)
+      const problem = startGoogleOAuth(role)
+      if (problem) {
+        setRedirecting(false)
+        setError(problem)
+      }
+      return
+    }
+    // Demo/local mode: never pretend the Google flow synced to the cloud.
+    setPath('google')
   }
 
   const submit = () => {
@@ -70,8 +102,57 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
         </motion.button>
       </div>
       <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">
-        Every tool works without an account. Signing in keeps passes, streaks, and quiz scores on this device.
+        Guest Mode is the default. Every tool works without an account, and local data stays on this device. Signing in is
+        optional.
       </p>
+
+      <div
+        className={cn(
+          'mt-3 flex items-start gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-snug ring-1',
+          cloud ? 'bg-primary/8 text-primary ring-primary/25' : 'bg-secondary/60 text-foreground ring-border',
+        )}
+      >
+        {cloud ? (
+          <Cloud className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        ) : (
+          <Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        )}
+        <span>
+          {cloud
+            ? 'Google sign-in is connected. After you sign in, local passes, family profiles, visit notes, and pinned questions merge safely — existing records are never overwritten.'
+            : 'Cloud sign-in is not configured in this demo. You can continue with a device-only profile. It stays in this browser and does not sync to the cloud.'}
+        </span>
+      </div>
+
+      <fieldset className="mt-5 flex flex-col gap-2">
+        <legend className="text-xs font-bold">I am a…</legend>
+        <div className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">
+          {roles.map((item) => {
+            const selected = role === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setRole(item.id)}
+                aria-pressed={selected}
+                className={cn(
+                  'relative h-10 rounded-full px-1 text-xs font-semibold sm:text-sm',
+                  selected ? 'text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {selected ? (
+                  <motion.span
+                    layoutId="sign-in-role"
+                    className="absolute inset-0 rounded-full bg-card shadow-sm"
+                    transition={SPRING}
+                  />
+                ) : null}
+                <span className="relative">{item.label}</span>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
 
       <AnimatePresence mode="wait" initial={false}>
         {path === 'choose' ? (
@@ -81,21 +162,17 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={SPRING}
-            className="mt-6 flex flex-col gap-3"
+            className="mt-5 flex flex-col gap-3"
           >
             <motion.button
               type="button"
               whileTap={{ scale: 0.96 }}
-              onClick={() => {
-                setError(null)
-                setPath('google')
-              }}
-              className="flex h-14 items-center justify-center gap-3 rounded-full bg-foreground px-5 text-base font-semibold text-background"
+              disabled={redirecting}
+              onClick={googleAction}
+              className="flex h-14 items-center justify-center gap-3 rounded-full bg-foreground px-5 text-base font-semibold text-background disabled:opacity-70"
             >
-              <span className="flex size-7 items-center justify-center rounded-full bg-background text-sm font-extrabold text-foreground">
-                G
-              </span>
-              Continue with Google
+              <GoogleGlyph />
+              {redirecting ? 'Opening Google…' : cloud ? 'Continue with Google' : 'Continue with Google profile'}
             </motion.button>
             <motion.button
               type="button"
@@ -108,8 +185,16 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
             >
               Quick Email Sign-In
             </motion.button>
-            <p className="text-center text-xs leading-relaxed text-muted-foreground">
-              Google uses a client-side profile until Firebase or Supabase is connected.
+            {error && (
+              <p role="alert" className="text-center text-xs font-semibold leading-snug text-coral">
+                {error}
+              </p>
+            )}
+            <p className="flex items-start justify-center gap-1.5 text-center text-[11px] leading-relaxed text-muted-foreground">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+              {cloud
+                ? 'Uses real Google OAuth through Supabase Auth.'
+                : 'No fake cloud sync: without Supabase env keys this creates a profile on this device only.'}
             </p>
           </motion.div>
         ) : (
@@ -119,7 +204,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={SPRING}
-            className="mt-6 flex flex-col gap-4"
+            className="mt-5 flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault()
               submit()
@@ -136,11 +221,11 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
               <ArrowLeft className="size-4" aria-hidden="true" />
               {path === 'google' ? 'Google profile' : 'Email sign-in'}
             </button>
-            {path === 'google' ? (
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Add the name and email from your Google account. This stays in the browser until real sign-in is connected.
-              </p>
-            ) : null}
+            <p className="rounded-2xl bg-secondary/60 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-foreground ring-1 ring-border">
+              {path === 'google'
+                ? 'Device-only Google profile: this does not sign in to Google and does not sync to the cloud.'
+                : 'Device-only email profile: this does not send an email and does not sync to the cloud.'}
+            </p>
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               Name
               <input
@@ -160,35 +245,6 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
                 className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
               />
             </label>
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-sm font-semibold">Role</legend>
-              <div className="grid grid-cols-3 gap-1 rounded-full bg-secondary p-1">
-                {roles.map((item) => {
-                  const selected = role === item.id
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setRole(item.id)}
-                      aria-pressed={selected}
-                      className={cn(
-                        'relative h-10 rounded-full px-1 text-xs font-semibold sm:text-sm',
-                        selected ? 'text-foreground' : 'text-muted-foreground',
-                      )}
-                    >
-                      {selected ? (
-                        <motion.span
-                          layoutId="sign-in-role"
-                          className="absolute inset-0 rounded-full bg-card shadow-sm"
-                          transition={SPRING}
-                        />
-                      ) : null}
-                      <span className="relative">{item.label === 'Pre-Med Student' ? 'Pre-Med' : item.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </fieldset>
             {error ? (
               <p role="alert" className="text-sm font-semibold text-coral">
                 {error}
@@ -199,7 +255,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
               whileTap={{ scale: 0.96 }}
               className="h-12 rounded-full bg-primary text-base font-semibold text-primary-foreground"
             >
-              {path === 'google' ? 'Save Google profile' : 'Save email sign-in'}
+              {path === 'google' ? 'Save device profile' : 'Save email profile'}
             </motion.button>
           </motion.form>
         )}

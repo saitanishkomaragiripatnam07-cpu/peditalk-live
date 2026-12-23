@@ -68,6 +68,7 @@ export type PassData = {
   temperature?: string // e.g., 101.4°F
   medsTried?: string // Home remedies / medications given
   allergies?: string // Known allergies
+  conditions?: string // Chronic conditions (from family profile)
   // Imported context
   vitals?: string // Imported vitals / hydration reading summary
   pinnedQuestions?: string[] // Questions pinned from the Playbook
@@ -75,6 +76,7 @@ export type PassData = {
   question: string // Primary priority question for doctor
   extraQuestion?: string // Optional second question
   visitGoal?: string // What they hope to leave with
+  triageChoice?: '911' | 'nurse' | 'routine' // Red-Flag vs. Wait self-check before finalizing
   // Metadata
   passId: string
   date: string

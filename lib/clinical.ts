@@ -356,6 +356,7 @@ export function buildSbar(data: PassData): Sbar {
     data.temperature ? `Temp ${data.temperature}.` : null,
     data.medsTried ? `Tried ${data.medsTried}.` : null,
     data.allergies ? `Allergies: ${data.allergies}.` : null,
+    data.conditions ? `Chronic conditions: ${data.conditions}.` : null,
     data.vitals ? `Vitals: ${data.vitals}.` : null,
   ].filter(Boolean)
 

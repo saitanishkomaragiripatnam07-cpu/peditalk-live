@@ -50,7 +50,7 @@ export function Modal({
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={SPRING}
             onClick={(event) => event.stopPropagation()}
-            className={`max-h-[90vh] w-full overflow-y-auto rounded-[2rem] border border-border bg-card p-6 shadow-2xl shadow-foreground/20 sm:p-8 ${wide ? 'max-w-lg' : 'max-w-md'}`}
+            className={`max-h-[90vh] w-full overflow-y-auto rounded-[2rem] border border-border bg-card p-6 shadow-2xl shadow-foreground/20 sm:p-8 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
           >
             {children}
           </motion.div>

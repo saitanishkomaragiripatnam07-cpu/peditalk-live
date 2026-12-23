@@ -124,4 +124,37 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  /* Clinic handoff viewer: clean 1–2 page print, no dark-mode ink waste */
+  .handoff-print-root {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .handoff-no-print {
+    display: none !important;
+  }
+  .handoff-print-root section,
+  .handoff-print-root header {
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  /* Clinic kit tent cards */
+  .clinic-kit-root {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .clinic-kit-no-print {
+    display: none !important;
+  }
+  .clinic-kit-card {
+    page-break-after: always;
+    break-after: page;
+    border-radius: 0.75rem !important;
+    background: #ffffff !important;
+  }
+  .clinic-kit-card:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
 }

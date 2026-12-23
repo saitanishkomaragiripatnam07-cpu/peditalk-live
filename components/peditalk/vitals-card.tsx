@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { Activity, AlertTriangle, ClipboardPlus, Droplets, Flame, Moon, Thermometer, Wind, type LucideIcon } from 'lucide-react'
+import { Activity, AlertTriangle, BookOpen, ClipboardPlus, Droplets, Flame, Moon, Thermometer, Wind, type LucideIcon } from 'lucide-react'
 import { AnimatedNumber } from './animated-number'
 import { Tilt } from './tilt'
 import { ageBands, type AgeBand } from '@/lib/peditalk-data'
@@ -213,6 +213,7 @@ function num(value: string): number | null {
 
 export function VitalsCard() {
   const [bandId, setBandId] = useState<AgeBand['id']>('teen')
+  const [plain, setPlain] = useState(false)
   const band = ageBands.find((item) => item.id === bandId) ?? ageBands[2]
   const wellness = useWellness()
   const { importToPass } = useAppNav()
@@ -342,21 +343,37 @@ export function VitalsCard() {
                   <p className="text-base font-extrabold tracking-tight">My Current Reading</p>
                   <p className="text-xs text-muted-foreground">Enter actual numbers to compare with the {band.label} range.</p>
                 </div>
-                <div className="flex items-center gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Temperature unit">
-                  {(['F', 'C'] as const).map((u) => (
-                    <button
-                      key={u}
-                      type="button"
-                      onClick={() => switchTempUnit(u)}
-                      aria-pressed={tempUnit === u}
-                      className={cn(
-                        'rounded-full px-3 py-1 font-mono text-xs font-bold transition-colors',
-                        tempUnit === u ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
-                      )}
-                    >
-                      °{u}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlain((value) => !value)}
+                    aria-pressed={plain}
+                    className={cn(
+                      'flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors',
+                      plain
+                        ? 'bg-primary text-primary-foreground'
+                        : 'border border-border bg-card text-foreground hover:border-primary/40',
+                    )}
+                  >
+                    <BookOpen className="size-3.5" aria-hidden="true" />
+                    Plain English
+                  </button>
+                  <div className="flex items-center gap-1 rounded-full bg-secondary p-1" role="group" aria-label="Temperature unit">
+                    {(['F', 'C'] as const).map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() => switchTempUnit(u)}
+                        aria-pressed={tempUnit === u}
+                        className={cn(
+                          'rounded-full px-3 py-1 font-mono text-xs font-bold transition-colors',
+                          tempUnit === u ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
+                        )}
+                      >
+                        °{u}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -420,6 +437,56 @@ export function VitalsCard() {
                 <p className="text-xs text-muted-foreground">
                   Enter a reading to see whether it falls inside or outside the selected age bracket.
                 </p>
+              )}
+
+              {plain && (
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-primary/30 bg-primary/[0.06] p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-primary">
+                    <BookOpen className="size-4" aria-hidden="true" />
+                    What these numbers usually mean
+                  </p>
+                  <ul className="flex flex-col gap-1.5 text-xs leading-relaxed text-foreground/90">
+                    <li>
+                      <strong>Heart rate ({band.heartRange} bpm typical for {band.label.toLowerCase()}):</strong> how fast the
+                      heart beats at rest. Fever, nerves, pain, activity, or dehydration push it up.
+                    </li>
+                    <li>
+                      <strong>Breathing ({band.breathRange}/min typical):</strong> breaths per minute at rest. Fever and
+                      exercise raise it; calm rest brings it down.
+                    </li>
+                    <li>
+                      <strong>Temperature:</strong> 97.0–100.3°F (36.1–37.9°C) is the usual resting range. 100.4°F (38°C)
+                      or higher counts as a fever. In a baby under 3 months, any fever needs same-day urgent evaluation.
+                    </li>
+                    <li>
+                      <strong>Sleep ({band.sleepRange}):</strong> the amount most kids in this age band need. One short night
+                      is common; weeks of poor sleep is worth asking about.
+                    </li>
+                    <li>
+                      <strong>{infant ? 'Feeds' : 'Hydration'} ({band.waterMin}–{band.waterMax} oz typical):</strong> rough
+                      daily guidance. Appetite and wet diapers or bathroom trips matter too.
+                    </li>
+                  </ul>
+                  <div className="rounded-xl bg-card p-3 ring-1 ring-border">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                      The limits
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-foreground/85">
+                      These are typical published ranges for learning — not a diagnosis and not a medical decision. Health,
+                      age, fever, stress, and how you measure all change a reading. One number never tells the whole story.
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-card p-3 ring-1 ring-border">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                      Questions to ask your pediatrician
+                    </p>
+                    <ul className="mt-1 flex flex-col gap-1 text-xs font-semibold leading-snug">
+                      <li>• Are these readings typical for my child’s age and weight?</li>
+                      <li>• Should we recheck anything today, like heart rate or temperature?</li>
+                      <li>• What changes at home should make us call or come back sooner?</li>
+                    </ul>
+                  </div>
+                </div>
               )}
 
               <motion.button

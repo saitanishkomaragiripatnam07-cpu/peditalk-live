@@ -12,13 +12,17 @@ import {
   Copy,
   Download,
   ExternalLink,
+  GraduationCap,
+  HeartHandshake,
   Maximize2,
   Pencil,
+  PhoneCall,
   Plus,
   Printer,
   RotateCcw,
   Share2,
   ShieldAlert,
+  Siren,
   Stethoscope,
   UserRound,
   X,
@@ -37,10 +41,15 @@ import { concerns, durations, questions } from '@/lib/peditalk-data'
 import { useSavedPasses } from '@/lib/saved-passes'
 import { useProfile } from '@/lib/session'
 import { downloadPassPng, passToPortalText, passToText } from '@/lib/pass-export'
-import { evaluateTriage, getDosingReferences } from '@/lib/clinical'
+import { evaluateTriage, getDosingReferences, parseWeight } from '@/lib/clinical'
+import type { FamilyProfile } from '@/lib/family-profiles'
 import { usePinnedQuestions } from '@/lib/pinned-questions'
 import { useAppNav } from './navigation-context'
+import { FamilyProfileBar } from './family-profile-bar'
 import { PassCard, type PassData, type Relationship } from './pass-card'
+import { HandoffSharePanel } from './handoff-share-panel'
+import { SchoolPassCard } from './school-pass-card'
+import { makeSamplePass } from '@/lib/sample-pass'
 import { usePrintPass } from './print-provider'
 import { Modal } from './modal'
 import { cn } from '@/lib/utils'
@@ -58,8 +67,8 @@ export function CheckupStepper() {
   const profile = useProfile()
   const origin = useOrigin()
   const { save, isSaved } = useSavedPasses()
-  const { printPass } = usePrintPass()
-  const { passImport, clearImport } = useAppNav()
+  const { printPass, printSchoolPass } = usePrintPass()
+  const { passImport, clearImport, importToPass } = useAppNav()
   const pinned = usePinnedQuestions()
 
   const [step, setStep] = useState(0)
@@ -86,6 +95,7 @@ export function CheckupStepper() {
   const [temperature, setTemperature] = useState('')
   const [medsTried, setMedsTried] = useState('')
   const [allergies, setAllergies] = useState('')
+  const [conditions, setConditions] = useState('')
 
   // Step 4: Urgency, Goal & Questions
   const [severity, setSeverity] = useState<number>(4)
@@ -103,6 +113,10 @@ export function CheckupStepper() {
   const [draftPassId, setDraftPassId] = useState<string | null>(null)
   const [followUpOf, setFollowUpOf] = useState<string | null>(null)
   const [copiedPortal, setCopiedPortal] = useState(false)
+  const [triageChoice, setTriageChoice] = useState<'' | '911' | 'nurse' | 'routine'>('')
+  const [schoolMode, setSchoolMode] = useState(false)
+  const [handoffOpen, setHandoffOpen] = useState(false)
+  const [examOpen, setExamOpen] = useState(false)
 
   useEffect(() => {
     if (!profile) return
@@ -133,6 +147,7 @@ export function CheckupStepper() {
       setTemperature(p.temperature || '')
       setMedsTried(p.medsTried || '')
       setAllergies(p.allergies || '')
+      setConditions(p.conditions || '')
       setSeverity(typeof p.severity === 'number' ? p.severity : 4)
       setVisitGoal(p.visitGoal || '')
       setQuestion(p.question || '')
@@ -142,8 +157,9 @@ export function CheckupStepper() {
       setFollowUpOf(imp.sourcePassId || null)
       setPass(null)
       setError(null)
-      setDirection(-1)
-      setStep(0)
+      setTriageChoice('')
+      setDirection(1)
+      setStep(typeof imp.step === 'number' ? imp.step : 0)
       clearImport(imp.nonce)
       return
     }
@@ -245,6 +261,17 @@ export function CheckupStepper() {
     setRedFlags((prev) => (prev.includes(flag) ? prev.filter((item) => item !== flag) : [...prev, flag]))
   }
 
+  const applyProfile = (family: FamilyProfile) => {
+    setPatientName(family.name)
+    setAge(family.age)
+    setWeight(family.weightLbs ? `${family.weightLbs} lbs` : '')
+    setAllergies(family.allergies)
+    setConditions(family.conditions)
+    setRelationship((current) => (current === 'Self / Teen' ? 'Child' : current))
+    setError(null)
+    goTo(0)
+  }
+
   const nextFromPatient = () => {
     if (patientName.trim().length < 1) {
       setError('Add a patient name (or nickname) so your doctor sees who this is for.')
@@ -278,6 +305,10 @@ export function CheckupStepper() {
       setError('Add a priority question for the doctor (or tap one of the quick starters below).')
       return
     }
+    if (!triageChoice) {
+      setError('Complete the 3-step Red-Flag vs. Wait check: Call 911 now, Nurse line today, or Routine visit.')
+      return
+    }
 
     const now = new Date()
     const primary = selectedLabels[0] || customSymptoms[0] || 'Custom concern'
@@ -299,12 +330,14 @@ export function CheckupStepper() {
       temperature: temperature.trim(),
       medsTried: medsTried.trim(),
       allergies: allergies.trim(),
+      conditions: conditions.trim() || undefined,
       visitGoal,
       question: question.trim(),
       extraQuestion: extraQuestion.trim(),
       passId: draftPassId || pass?.passId || makePassId(),
       vitals: vitalsNote.trim() || undefined,
       pinnedQuestions: pinned.questions.length > 0 ? [...pinned.questions] : undefined,
+      triageChoice,
       date: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
       time: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
     }
@@ -333,6 +366,7 @@ export function CheckupStepper() {
     setTemperature('')
     setMedsTried('')
     setAllergies('')
+    setConditions('')
     setSeverity(4)
     setVisitGoal('')
     setQuestion('')
@@ -346,6 +380,10 @@ export function CheckupStepper() {
     setDraftPassId(null)
     setFollowUpOf(null)
     setCopiedPortal(false)
+    setTriageChoice('')
+    setSchoolMode(false)
+    setHandoffOpen(false)
+    setExamOpen(false)
     setStep(0)
   }
 
@@ -458,6 +496,31 @@ export function CheckupStepper() {
 
       {/* Step Body */}
       <div className="relative px-5 pb-7 pt-6 sm:px-8 sm:pb-9 sm:pt-8">
+        {!done && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => importToPass({ fullPass: makeSamplePass(), step: 3 })}
+              className="flex h-9 items-center gap-1.5 rounded-full border-2 border-dashed border-primary/45 bg-primary/5 px-3.5 text-xs font-bold text-primary transition-colors hover:bg-primary/10"
+            >
+              Try sample (Maya Patel)
+            </button>
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              Guest Mode · saved on this device
+            </span>
+          </div>
+          <FamilyProfileBar
+            className="mb-5"
+            current={{
+              name: patientName,
+              age,
+              weightLbs: parseWeight(weight).lbs ? String(parseWeight(weight).lbs) : '',
+              allergies,
+              conditions,
+            }}
+            onApply={applyProfile}
+          />
+        )}
         {followUpOf && !done && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-coral/15 px-4 py-2.5 text-xs font-semibold text-foreground ring-1 ring-coral/35">
             <span>
@@ -532,6 +595,37 @@ export function CheckupStepper() {
                     onChange={(e) => setWeight(e.target.value.slice(0, 20))}
                     placeholder="e.g., 118 lbs"
                     className="h-13 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
+                  />
+                  <span className="text-[11px] font-semibold text-primary" aria-live="polite">
+                    {weight.trim() && dosing.weight.kg ? `≈ ${dosing.weight.kg} kg` : '\u00A0'}
+                  </span>
+                </label>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-sm font-bold">
+                  <span className="flex items-center gap-1">
+                    <ShieldAlert className="size-3.5 text-red-600" aria-hidden="true" />
+                    Known allergies <span className="font-medium text-muted-foreground">(optional)</span>
+                  </span>
+                  <input
+                    type="text"
+                    value={allergies}
+                    onChange={(e) => setAllergies(e.target.value.slice(0, 120))}
+                    placeholder="e.g., Penicillin, None"
+                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 text-sm font-bold">
+                  <span>
+                    Chronic conditions <span className="font-medium text-muted-foreground">(optional)</span>
+                  </span>
+                  <input
+                    type="text"
+                    value={conditions}
+                    onChange={(e) => setConditions(e.target.value.slice(0, 140))}
+                    placeholder="e.g., Asthma, eczema"
+                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
               </div>
@@ -1252,6 +1346,90 @@ export function CheckupStepper() {
                 </label>
               </div>
 
+              {/* 3-step Red-Flag vs. Wait check */}
+              <fieldset className="flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-secondary/25 p-4">
+                <legend className="px-1 text-sm font-extrabold">
+                  Red-Flag vs. Wait check · choose one before you finalize
+                </legend>
+                <p className="text-xs font-medium leading-relaxed text-muted-foreground">
+                  This is a parent checklist, not a medical decision. Pick the line that best matches right now.
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      {
+                        id: '911' as const,
+                        title: 'Call 911 now',
+                        hint: 'Trouble breathing, blue lips, seizure, fainting, or hard to wake.',
+                        icon: Siren,
+                        tone: 'red',
+                      },
+                      {
+                        id: 'nurse' as const,
+                        title: 'Nurse line today',
+                        hint: 'Fever in a baby under 3 months, worsening pain, or cannot keep fluids down.',
+                        icon: PhoneCall,
+                        tone: 'amber',
+                      },
+                      {
+                        id: 'routine' as const,
+                        title: 'Routine visit',
+                        hint: 'No red flags right now. Watch for changes and bring questions to the visit.',
+                        icon: Check,
+                        tone: 'emerald',
+                      },
+                    ]
+                  ).map((option) => {
+                    const selected = triageChoice === option.id
+                    const Icon = option.icon
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => {
+                          setTriageChoice(option.id)
+                          setError(null)
+                        }}
+                        aria-pressed={selected}
+                        className={cn(
+                          'flex flex-col items-start gap-1.5 rounded-2xl border-2 p-3 text-left transition-colors',
+                          selected
+                            ? option.tone === 'red'
+                              ? 'border-red-600 bg-red-600 text-white'
+                              : option.tone === 'amber'
+                                ? 'border-amber-500 bg-amber-400 text-foreground'
+                                : 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-background hover:border-foreground/30',
+                        )}
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-extrabold">
+                          <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                          {option.title}
+                        </span>
+                        <span className={cn('text-[11px] font-medium leading-snug', selected ? 'opacity-90' : 'text-muted-foreground')}>
+                          {option.hint}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                {triageChoice === '911' && (
+                  <p className="rounded-xl bg-red-600 px-3 py-2 text-xs font-extrabold text-white">
+                    Call 911 now. Do not wait for an appointment. This pass is only for your records.
+                  </p>
+                )}
+                {triageChoice === 'nurse' && (
+                  <p className="rounded-xl bg-amber-100 px-3 py-2 text-xs font-bold text-amber-950 ring-1 ring-amber-500/40">
+                    Call your clinic or nurse line today. Go to the ER if breathing or alertness changes.
+                  </p>
+                )}
+                {triageChoice === 'routine' && (
+                  <p className="rounded-xl bg-primary/10 px-3 py-2 text-xs font-bold text-primary ring-1 ring-primary/25">
+                    Routine visit selected. Watch for new red flags and call the nurse line if anything worsens.
+                  </p>
+                )}
+              </fieldset>
+
               {error && (
                 <p role="alert" className="text-sm font-semibold text-coral">
                   {error}
@@ -1306,15 +1484,45 @@ export function CheckupStepper() {
                 </p>
               </div>
 
-              <div className="w-full max-w-sm" style={{ perspective: 1200 }}>
+              <div className="flex w-full max-w-3xl justify-center" style={{ perspective: 1200 }}>
                 <motion.div
                   initial={{ rotateY: -90, rotateX: 6, y: 30, scale: 0.92, opacity: 0 }}
                   animate={{ rotateY: 0, rotateX: 0, y: 0, scale: 1, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 130, damping: 16 }}
+                  className="w-full"
                   style={{ transformStyle: 'preserve-3d' }}
                 >
-                  <PassCard data={pass} showSbar notchClassName="bg-card" />
+                  <PassCard data={pass} showSbar careAction notchClassName="bg-card" />
                 </motion.div>
+              </div>
+
+              {/* School / Camp / Coach Pass toggle */}
+              <div className="flex w-full max-w-xl flex-col items-center gap-3 rounded-[1.75rem] border border-border bg-secondary/30 p-4">
+                <button
+                  type="button"
+                  onClick={() => setSchoolMode((value) => !value)}
+                  aria-pressed={schoolMode}
+                  className={cn(
+                    'flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold transition-colors',
+                    schoolMode ? 'bg-primary text-primary-foreground' : 'border-2 border-border bg-card text-foreground hover:border-primary/40',
+                  )}
+                >
+                  <GraduationCap className="size-4" aria-hidden="true" />
+                  {schoolMode ? 'Hide School / Camp / Coach Pass' : 'School / Camp / Coach Pass'}
+                </button>
+                {schoolMode && (
+                  <>
+                    <SchoolPassCard data={pass} className="max-w-md" />
+                    <button
+                      type="button"
+                      onClick={() => printSchoolPass(pass)}
+                      className="flex h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-semibold text-background"
+                    >
+                      <Printer className="size-3.5" aria-hidden="true" />
+                      Print School / Coach Card
+                    </button>
+                  </>
+                )}
               </div>
 
               {/* 3 primary actions */}
@@ -1362,6 +1570,22 @@ export function CheckupStepper() {
                 >
                   <Maximize2 className="size-3.5" aria-hidden="true" />
                   Show to Doctor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExamOpen(true)}
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
+                >
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                  Exam-Room EN | ES
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHandoffOpen(true)}
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-coral/40 bg-coral/10 px-4 text-xs font-semibold text-foreground hover:bg-coral/20"
+                >
+                  <HeartHandshake className="size-3.5" aria-hidden="true" />
+                  Clinic Handoff Link
                 </button>
                 <button
                   type="button"
@@ -1448,6 +1672,14 @@ export function CheckupStepper() {
             </p>
           </div>
 
+          <p className="mt-3 text-center text-[11px] font-semibold text-muted-foreground">
+            Use the EN | ES toggle inside the card to switch languages for the exam room. Plain English and Exam-Room split mode are on the card too.
+          </p>
+          <div className="mt-4 flex flex-col items-center">
+            <PassCard data={pass} showSbar notchClassName="bg-card" />
+          </div>
+
+          {false && (
           <dl className="mt-4 flex flex-col gap-3 text-sm">
             <div className="rounded-2xl bg-background p-4">
               <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -1536,6 +1768,7 @@ export function CheckupStepper() {
               )}
             </div>
           </dl>
+          )}
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button
@@ -1558,6 +1791,43 @@ export function CheckupStepper() {
               </a>
             )}
           </div>
+        </Modal>
+      )}
+
+      {/* Split-screen EN | ES Exam-Room Mode */}
+      {pass && (
+        <Modal open={examOpen} onClose={() => setExamOpen(false)} labelledBy="exam-room-title" wide>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">
+                Exam-Room Mode · English | Español
+              </p>
+              <h2 id="exam-room-title" className="text-2xl font-extrabold tracking-tight">
+                Show both languages side by side
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExamOpen(false)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary"
+              aria-label="Close exam-room mode"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <p className="mt-2 text-xs font-medium leading-relaxed text-muted-foreground">
+            Spanish is a best-effort translation for the exam room. In an emergency, call 911.
+          </p>
+          <div className="mt-4 flex flex-col items-center gap-4">
+            <PassCard data={pass} notchClassName="bg-card" initialExamMode />
+          </div>
+        </Modal>
+      )}
+
+      {/* No-license Desktop Clinic Handoff Modal */}
+      {pass && (
+        <Modal open={handoffOpen} onClose={() => setHandoffOpen(false)} labelledBy="handoff-share-title">
+          <HandoffSharePanel pass={pass} onClose={() => setHandoffOpen(false)} />
         </Modal>
       )}
 
