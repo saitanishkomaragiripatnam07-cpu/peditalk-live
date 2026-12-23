@@ -6,7 +6,7 @@ import { BrandWordmark } from '../components/BrandLogo'
 
 /**
  * ACT 5 — Outro & CTA (53–60s, 420 frames @ 60fps)
- * Smooth zoom-out → animated PediTalk Logo + ECG draw → Tagline → peditalk.vercel.app CTA with Apple light sweep.
+ * Smooth zoom-out → animated PediTalk Logo + ECG draw → Tagline → mypeditalk.com CTA with Apple light sweep.
  */
 export const Act5Outro: React.FC = () => {
   const frame = useCurrentFrame()
@@ -82,7 +82,7 @@ export const Act5Outro: React.FC = () => {
               letterSpacing: '-0.01em',
             }}
           >
-            peditalk.vercel.app
+            mypeditalk.com
           </span>
           <SpecularSweep startFrame={130} duration={72} borderRadius={999} intensity={0.45} />
           <SpecularSweep startFrame={255} duration={72} borderRadius={999} intensity={0.38} />

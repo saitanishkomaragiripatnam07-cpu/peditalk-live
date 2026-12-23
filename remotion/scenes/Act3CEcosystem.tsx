@@ -1,16 +1,16 @@
 import React from 'react'
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion'
 import { APPLE_SPRING, COLORS, FONTS, SAFE } from '../theme'
-import { AmbientBackdrop, GlassBadge, MaskedLine, PillEyebrow } from '../components/MotionKit'
+import { AmbientBackdrop, CheckIcon, GlassBadge, MaskedLine, PillEyebrow } from '../components/MotionKit'
 
 /**
  * ACT 3C — Complete Toolkit Ecosystem (35–45s, 600 frames @ 60fps)
- * Stacked glassmorphic bento cards showcasing EVERY remaining feature in the codebase:
+ * Stacked glassmorphic bento cards showcasing the current feature set:
  * - 8-Tile Tap-to-Explore Body & Wellness Guide
- * - AAP Normal Pediatric Vitals & Sleep Benchmarks + Daily Rings
- * - 5-Question Teen & Pre-Med Case Challenge Quiz
- * - 15-Minute Checkup Playbook + Plain-English Medical Decoder
- * - Saved Wallet, Optional Sign-In & Weekly Pediatric Digest
+ * - AAP Normal Pediatric Vitals & Sleep Benchmarks
+ * - 15-Minute Checkup Playbook + Live Visit Pacer (15:00 timer + checklist)
+ * - EN | ES Pass Switcher + Plain-English Medical Word Decoder
+ * - Urgent Care & Nurse Line Finder + After-Visit Tracker + Saved Wallet
  */
 export const Act3CEcosystem: React.FC = () => {
   const frame = useCurrentFrame()
@@ -198,12 +198,50 @@ export const Act3CEcosystem: React.FC = () => {
               gap: 10,
             }}
           >
-            <div style={{ fontFamily: FONTS.mono, fontSize: 12, fontWeight: 800, color: COLORS.coral }}>5-QUESTION QUIZ</div>
-            <div style={{ fontFamily: FONTS.sans, fontSize: 25, fontWeight: 800, color: COLORS.ink, lineHeight: 1.15 }}>
-              Teen &amp; Pre-Med Case Challenge
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontFamily: FONTS.mono, fontSize: 12, fontWeight: 800, color: COLORS.coral }}>
+                15-MIN CHECKUP PLAYBOOK
+              </div>
+              <span
+                style={{
+                  padding: '5px 12px',
+                  borderRadius: 999,
+                  backgroundColor: COLORS.ink,
+                  color: COLORS.ivory,
+                  fontFamily: FONTS.mono,
+                  fontSize: 16,
+                  fontWeight: 800,
+                }}
+              >
+                15:00
+              </span>
             </div>
-            <div style={{ fontFamily: FONTS.mono, fontSize: 18, fontWeight: 800, color: COLORS.emerald }}>
-              🔥 4 Streak · +100 XP
+            <div style={{ fontFamily: FONTS.sans, fontSize: 25, fontWeight: 800, color: COLORS.ink, lineHeight: 1.15 }}>
+              Live Visit Pacer
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {['Ask your #1 question', 'Share symptoms & allergies', 'Repeat the care plan'].map((item, idx) => {
+                const done = frame >= 230 + idx * 22
+                return (
+                  <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span
+                      style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 999,
+                        backgroundColor: done ? COLORS.emerald : COLORS.white,
+                        border: `2px solid ${done ? COLORS.emerald : COLORS.border}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {done && <CheckIcon size={11} color={COLORS.ivory} strokeWidth={4} />}
+                    </span>
+                    <span style={{ fontFamily: FONTS.sans, fontSize: 15, fontWeight: 700, color: COLORS.ink }}>{item}</span>
+                  </div>
+                )
+              })}
             </div>
           </div>
 
@@ -218,14 +256,34 @@ export const Act3CEcosystem: React.FC = () => {
               gap: 10,
             }}
           >
-            <div style={{ fontFamily: FONTS.mono, fontSize: 12, fontWeight: 800, color: COLORS.emerald }}>
-              MEDICAL DECODER
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontFamily: FONTS.mono, fontSize: 12, fontWeight: 800, color: COLORS.emerald }}>
+                MEDICAL WORD DECODER
+              </div>
+              <div style={{ display: 'flex', gap: 4, backgroundColor: COLORS.secondary, padding: 3, borderRadius: 999 }}>
+                {['EN', 'ES'].map((lang) => (
+                  <span
+                    key={lang}
+                    style={{
+                      padding: '3px 10px',
+                      borderRadius: 999,
+                      backgroundColor: lang === 'ES' ? COLORS.emerald : 'transparent',
+                      color: lang === 'ES' ? COLORS.ivory : COLORS.ink,
+                      fontFamily: FONTS.mono,
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {lang}
+                  </span>
+                ))}
+              </div>
             </div>
             <div style={{ fontFamily: FONTS.sans, fontSize: 25, fontWeight: 800, color: COLORS.ink, lineHeight: 1.15 }}>
               “Ferritin” → Iron storage
             </div>
             <div style={{ fontFamily: FONTS.sans, fontSize: 16, fontWeight: 600, color: COLORS.muted }}>
-              Plain-English definitions, zero jargon.
+              Plain-English definitions. EN | ES pass switcher.
             </div>
           </div>
         </div>
@@ -244,17 +302,17 @@ export const Act3CEcosystem: React.FC = () => {
         >
           <GlassBadge delay={235} floatOffset={0}>
             <span style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 800, color: COLORS.ink }}>
-              📋 15-Min Checkup Playbook
+              🩺 Urgent Care &amp; Nurse Line Finder
             </span>
           </GlassBadge>
           <GlassBadge delay={260} floatOffset={25}>
             <span style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 800, color: COLORS.ink }}>
-              💼 Saved Passes Wallet
+              📝 After-Visit Tracker
             </span>
           </GlassBadge>
           <GlassBadge delay={285} floatOffset={50}>
             <span style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 800, color: COLORS.ink }}>
-              ✉️ Weekly Pediatric Digest
+              💼 Saved Passes Wallet
             </span>
           </GlassBadge>
         </div>

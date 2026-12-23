@@ -52,7 +52,7 @@ export const Act3ABuilder: React.FC = () => {
   const urgencyLabel = sliderVal >= 8 ? `HIGH · ${sliderVal}/10` : sliderVal >= 4 ? `MODERATE · ${sliderVal}/10` : `LOW · ${sliderVal}/10`
 
   const stepHeaders = [
-    { eyebrow: 'Before the visit · 1/4', title: 'Personalize for every patient' },
+    { eyebrow: '30-Second Checkup Pass · 1/4', title: 'Tap a saved child — everything auto-fills' },
     { eyebrow: 'Before the visit · 2/4', title: 'Pick ALL symptoms — or add your own' },
     { eyebrow: 'Before the visit · 3/4', title: 'Real context doctors actually need' },
     { eyebrow: 'Before the visit · 4/4', title: 'Set urgency & your #1 question' },
@@ -147,66 +147,96 @@ export const Act3ABuilder: React.FC = () => {
 
             {/* Inner Animated Step Views */}
             <div style={{ padding: '26px 26px', position: 'relative' }}>
-              {/* STEP 1: PATIENT */}
+              {/* STEP 1: 30-SECOND CHECKUP PASS + MULTI-CHILD PROFILES */}
               {activeStep === 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                  <div style={{ fontFamily: FONTS.sans, fontSize: 30, fontWeight: 800, color: COLORS.ink, letterSpacing: '-0.03em' }}>
-                    Who is this pass for?
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div style={{ fontFamily: FONTS.sans, fontSize: 28, fontWeight: 800, color: COLORS.ink, letterSpacing: '-0.03em' }}>
+                    My children
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                    <div
-                      style={{
-                        padding: '16px 18px',
-                        borderRadius: 20,
-                        border: `2.5px solid ${COLORS.emerald}`,
-                        backgroundColor: COLORS.ivory,
-                      }}
-                    >
-                      <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.muted }}>PATIENT NAME</div>
-                      <div style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 700, color: COLORS.ink, marginTop: 4 }}>
-                        Maya Patel
-                      </div>
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                      <div style={{ padding: '16px 18px', borderRadius: 20, border: `2px solid ${COLORS.border}`, backgroundColor: COLORS.ivory }}>
-                        <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.muted }}>AGE</div>
-                        <div style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 700, color: COLORS.ink, marginTop: 4 }}>16</div>
-                      </div>
-                      <div style={{ padding: '16px 18px', borderRadius: 20, border: `2px solid ${COLORS.emerald}`, backgroundColor: COLORS.emeraldSoft }}>
-                        <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.emerald }}>WEIGHT (DOSING)</div>
-                        <div style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 800, color: COLORS.ink, marginTop: 4 }}>118 lbs</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.muted, marginBottom: 10 }}>
-                      RELATIONSHIP
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
-                      {['Self / Teen', 'Child', 'Family'].map((r, idx) => (
+
+                  {/* Saved child profile chips — tap to auto-fill */}
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    {[
+                      { name: 'Aarav', meta: 'Age 8 · Child', target: true },
+                      { name: 'Maya', meta: 'Age 16 · Teen', target: false },
+                      { name: 'Rohan', meta: 'Age 4 · Child', target: false },
+                    ].map((c) => {
+                      const active = c.target && frame >= 45
+                      return (
                         <div
-                          key={r}
+                          key={c.name}
                           style={{
-                            padding: '15px 8px',
+                            flex: 1,
+                            padding: '12px 8px',
                             borderRadius: 18,
                             textAlign: 'center',
-                            backgroundColor: idx === 0 ? COLORS.emerald : COLORS.ivory,
-                            color: idx === 0 ? COLORS.ivory : COLORS.ink,
-                            border: `2px solid ${idx === 0 ? COLORS.emerald : COLORS.border}`,
-                            fontFamily: FONTS.sans,
-                            fontSize: 14,
-                            fontWeight: 800,
+                            backgroundColor: active ? COLORS.emerald : COLORS.ivory,
+                            color: active ? COLORS.ivory : COLORS.ink,
+                            border: `2px solid ${active ? COLORS.emerald : COLORS.border}`,
                           }}
                         >
-                          {r}
+                          <div style={{ fontFamily: FONTS.sans, fontSize: 16, fontWeight: 800 }}>{c.name}</div>
+                          <div style={{ fontFamily: FONTS.mono, fontSize: 9.5, fontWeight: 700, opacity: active ? 0.88 : 0.6, marginTop: 2 }}>
+                            {c.meta}
+                          </div>
                         </div>
-                      ))}
-                    </div>
+                      )
+                    })}
                   </div>
+
+                  <div style={{ fontFamily: FONTS.mono, fontSize: 10.5, fontWeight: 800, color: frame >= 45 ? COLORS.emerald : COLORS.muted }}>
+                    {frame >= 45 ? '✓ AUTO-FILLED FROM AARAV’S PROFILE' : 'TAP A SAVED PROFILE TO AUTO-FILL'}
+                  </div>
+
                   <div
                     style={{
-                      marginTop: 18,
-                      padding: '18px 24px',
+                      padding: '14px 18px',
+                      borderRadius: 20,
+                      border: `2.5px solid ${COLORS.emerald}`,
+                      backgroundColor: COLORS.ivory,
+                    }}
+                  >
+                    <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.muted }}>PATIENT NAME</div>
+                    <div style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 700, color: COLORS.ink, marginTop: 4 }}>
+                      {frame >= 45 ? 'Aarav Patel' : 'Tap a profile…'}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div style={{ padding: '14px 18px', borderRadius: 20, border: `2px solid ${frame >= 45 ? COLORS.emerald : COLORS.border}`, backgroundColor: COLORS.ivory }}>
+                      <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.muted }}>AGE</div>
+                      <div style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 800, color: COLORS.ink, marginTop: 4 }}>
+                        {frame >= 45 ? '8' : '—'}
+                      </div>
+                    </div>
+                    <div style={{ padding: '14px 18px', borderRadius: 20, border: `2px solid ${frame >= 45 ? COLORS.emerald : COLORS.border}`, backgroundColor: frame >= 45 ? COLORS.emeraldSoft : COLORS.ivory }}>
+                      <div style={{ fontFamily: FONTS.mono, fontSize: 11, fontWeight: 700, color: COLORS.emerald }}>WEIGHT (DOSING)</div>
+                      <div style={{ fontFamily: FONTS.sans, fontSize: 22, fontWeight: 800, color: COLORS.ink, marginTop: 4 }}>
+                        {frame >= 45 ? '62 lbs' : '—'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: '12px 18px',
+                      borderRadius: 18,
+                      backgroundColor: frame >= 45 ? COLORS.redSoft : COLORS.ivory,
+                      border: `2px solid ${frame >= 45 ? COLORS.red : COLORS.border}`,
+                    }}
+                  >
+                    <div style={{ fontFamily: FONTS.mono, fontSize: 10.5, fontWeight: 800, color: frame >= 45 ? COLORS.red : COLORS.muted }}>
+                      KNOWN ALLERGIES
+                    </div>
+                    <div style={{ fontFamily: FONTS.sans, fontSize: 17, fontWeight: 800, color: COLORS.ink, marginTop: 2 }}>
+                      {frame >= 45 ? 'Penicillin' : '—'}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 6,
+                      padding: '16px 24px',
                       borderRadius: 999,
                       backgroundColor: COLORS.ink,
                       color: COLORS.ivory,
@@ -218,7 +248,8 @@ export const Act3ABuilder: React.FC = () => {
                   >
                     Next: Select all symptoms →
                   </div>
-                  <TapRipple at={122} x={235} y={445} color={COLORS.emeraldLight} size={110} />
+                  <TapRipple at={42} x={104} y={132} color={COLORS.emeraldLight} size={110} />
+                  <TapRipple at={122} x={235} y={560} color={COLORS.emeraldLight} size={110} />
                 </div>
               )}
 

@@ -6,8 +6,8 @@ import { BrandLogoMark } from '../components/BrandLogo'
 
 /**
  * ACT 3B — Wallet Pass, Clean 1-Page Printout & Standalone QR Link (24–35s, 660 frames @ 60fps)
- * 0–310f:   3D Wallet Pass flip-in with ALL details + Doctor View highlight
- * 310–660f: Smooth Apple-style swap to crisp 1-Page Printable Clinic Handout showing bold HIGH/MODERATE Urgency Banner + QR standalone summary badge
+ * 0–310f:   Show to Doctor Mode — 3D Wallet Pass flip-in with EN | ES switcher + Doctor View highlight
+ * 310–660f: Smooth Apple-style swap to crisp 1-Page QR printout clinic handout showing bold HIGH/MODERATE Urgency Banner + QR standalone summary badge
  */
 export const Act3BPassPrint: React.FC = () => {
   const frame = useCurrentFrame()
@@ -50,7 +50,7 @@ export const Act3BPassPrint: React.FC = () => {
           }}
         >
           <PillEyebrow
-            text={showPrint ? 'During the visit · Print & Share' : 'During the visit · Digital Pass'}
+            text={showPrint ? 'Show to Doctor Mode · 1-Page QR Printout' : 'Show to Doctor Mode · EN | ES Pass'}
             delay={0}
             accent={showPrint ? COLORS.coral : COLORS.emerald}
           />
@@ -66,7 +66,7 @@ export const Act3BPassPrint: React.FC = () => {
               maxWidth: 880,
             }}
           >
-            {showPrint ? '1-page doctor sheet with urgency front & center' : 'Every detail on one Apple-Wallet-style pass'}
+            {showPrint ? '1-page QR printout for the exam room' : 'Show to Doctor Mode — your pass, EN or ES'}
           </MaskedLine>
         </div>
 
@@ -123,6 +123,43 @@ export const Act3BPassPrint: React.FC = () => {
                   <span style={{ fontFamily: FONTS.mono, fontSize: 15, opacity: 0.85 }}>Today · 8:15 AM</span>
                 </div>
 
+                {/* EN | ES Pass Switcher */}
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 14px',
+                    borderRadius: 16,
+                    backgroundColor: 'rgba(250,248,245,0.14)',
+                  }}
+                >
+                  <span style={{ fontFamily: FONTS.mono, fontSize: 13, fontWeight: 800, letterSpacing: '0.12em', opacity: 0.85 }}>
+                    PASS LANGUAGE · SHOW TO DOCTOR
+                  </span>
+                  <div style={{ display: 'flex', gap: 6, backgroundColor: 'rgba(17,24,39,0.25)', padding: 4, borderRadius: 999 }}>
+                    {['EN', 'ES'].map((lang) => {
+                      const active = lang === (frame >= 200 ? 'ES' : 'EN')
+                      return (
+                        <span
+                          key={lang}
+                          style={{
+                            padding: '5px 16px',
+                            borderRadius: 999,
+                            backgroundColor: active ? COLORS.ivory : 'transparent',
+                            color: active ? COLORS.ink : COLORS.ivory,
+                            fontFamily: FONTS.mono,
+                            fontSize: 13,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {lang}
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
+
                 <div
                   style={{
                     padding: '16px 20px',
@@ -134,7 +171,7 @@ export const Act3BPassPrint: React.FC = () => {
                     Maya Patel · Age 16 · 118 lbs
                   </div>
                   <div style={{ fontFamily: FONTS.sans, fontSize: 17, opacity: 0.85, marginTop: 2 }}>
-                    Self / Teen · Getting worse · A few weeks+
+                    {frame >= 200 ? 'Adolescente · Empeorando · Hace unas semanas' : 'Self / Teen · Getting worse · A few weeks+'}
                   </div>
                 </div>
 
@@ -227,7 +264,7 @@ export const Act3BPassPrint: React.FC = () => {
             {/* 3 Quick Action Pills */}
             <div style={{ display: 'flex', gap: 14 }}>
               {[
-                { label: 'Show to Doctor', bg: COLORS.ink, fg: COLORS.ivory },
+                { label: 'Show to Doctor Mode', bg: COLORS.ink, fg: COLORS.ivory },
                 { label: 'Print / Save PDF', bg: COLORS.emerald, fg: COLORS.ivory },
                 { label: 'Share Link / QR', bg: COLORS.coral, fg: COLORS.ink },
               ].map((btn, i) => {
@@ -429,7 +466,7 @@ export const Act3BPassPrint: React.FC = () => {
                 }}
               />
               <span style={{ fontFamily: FONTS.sans, fontSize: 24, fontWeight: 800, color: COLORS.ink }}>
-                Shared <span style={{ fontFamily: FONTS.mono, color: COLORS.emerald }}>?pass=</span> link opens ONLY the report — zero clutter
+                1-page QR printout — scan to show your doctor, zero clutter
               </span>
             </GlassBadge>
           </div>
