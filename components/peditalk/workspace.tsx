@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowUp, ClipboardCheck, Languages, ListPlus, NotebookPen, Printer, Siren, Users } from 'lucide-react'
+import { ArrowUp, Camera, Languages } from 'lucide-react'
 import { useFamilyProfiles } from '@/lib/family-profiles'
 import { UI } from '@/lib/spanish'
 import { UrgentCareCard } from './urgent-care-card'
 import { NavigationProvider, TRANSITION_MS, useAppNav } from './navigation-context'
 import { SiteHeader } from './site-header'
 import { Hero } from './hero'
+import { AccountButton } from './account-button'
+import { PhotoVaultView } from './photo-vault-view'
 import { BodyGuide } from './body-guide'
 import { CaseChallenge } from './case-challenge'
 import { CheckupStepper } from './checkup-stepper'
@@ -27,7 +29,6 @@ import { X } from 'lucide-react'
 
 const pillars = [
   {
-    icon: ListPlus,
     step: '01',
     en: {
       title: 'Multiple + Custom Symptoms',
@@ -39,7 +40,6 @@ const pillars = [
     },
   },
   {
-    icon: ClipboardCheck,
     step: '02',
     en: {
       title: 'Clinical Context Doctors Need',
@@ -51,7 +51,6 @@ const pillars = [
     },
   },
   {
-    icon: Printer,
     step: '03',
     en: {
       title: 'Urgency-Coded Printout & QR',
@@ -79,10 +78,7 @@ function FamilyTools() {
   return (
     <section id="family-tools" aria-label="Family and care tools" className="px-4 pb-6 pt-2 sm:px-5">
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <div className="flex flex-col items-center gap-1 text-center">
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-coral">
-            {b(lang, 'New family tools', 'Nuevas herramientas familiares')}
-          </p>
+        <div className="flex flex-col items-center text-center">
           <h2 className="text-balance text-2xl font-extrabold tracking-tight sm:text-3xl">
             {b(lang, 'Four tools you can use right now', 'Cuatro herramientas listas para usar')}
           </h2>
@@ -90,9 +86,6 @@ function FamilyTools() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Reveal className={cardClass}>
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Users className="size-5" aria-hidden="true" />
-            </span>
             <h3 className="text-base font-extrabold tracking-tight">
               {b(lang, 'Multi-Child Family Profiles', 'Perfiles familiares')}
             </h3>
@@ -116,9 +109,6 @@ function FamilyTools() {
           </Reveal>
 
           <Reveal className={cardClass}>
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <Languages className="size-5" aria-hidden="true" />
-            </span>
             <h3 className="text-base font-extrabold tracking-tight">
               {b(lang, 'EN | ES Pass Translator', 'Traductor de pase EN | ES')}
             </h3>
@@ -163,9 +153,6 @@ function FamilyTools() {
           </Reveal>
 
           <Reveal className={cardClass}>
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-red-600/10 text-red-700">
-              <Siren className="size-5" aria-hidden="true" />
-            </span>
             <h3 className="text-base font-extrabold tracking-tight">
               {b(lang, 'Urgent Care & Nurse Line Finder', 'Urgencias y línea de enfermería')}
             </h3>
@@ -187,9 +174,6 @@ function FamilyTools() {
           </Reveal>
 
           <Reveal className={cardClass}>
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <NotebookPen className="size-5" aria-hidden="true" />
-            </span>
             <h3 className="text-base font-extrabold tracking-tight">
               {b(lang, 'After the Visit Tracker', 'Seguimiento después de la visita')}
             </h3>
@@ -228,17 +212,12 @@ function HomeView() {
       {/* Crisp 3-pillar editorial value strip */}
       <section aria-label="How PediTalk works" className="px-4 pb-6 pt-2 sm:px-5">
         <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
-          {pillars.map(({ icon: Icon, step, en, es }) => (
+          {pillars.map(({ step, en, es }) => (
             <Reveal
               key={step}
               className="flex flex-col gap-3 rounded-[1.75rem] border border-border bg-card p-6 shadow-sm"
             >
-              <div className="flex items-center justify-between">
-                <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <span className="font-mono text-xs font-bold text-coral">{step}</span>
-              </div>
+              <span className="font-mono text-xs font-bold text-coral">{step}</span>
               <h2 className="text-lg font-extrabold tracking-tight">{b(lang, en.title, es.title)}</h2>
               <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
                 {b(lang, en.body, es.body)}
@@ -279,12 +258,23 @@ function HomeView() {
 
 function PassView() {
   const { lang } = useLang()
+  const { navigate } = useAppNav()
   return (
     <section className="min-h-[72vh] px-4 pb-16 pt-4 sm:px-5 lg:pt-8">
-      <SectionHeading
-        eyebrow={b(lang, '4-step clinical intake', 'Registro clínico en 4 pasos')}
-        title={b(lang, 'Build Your Detailed Checkup Pass', 'Crea tu pase detallado de consulta')}
-      />
+      <SectionHeading title={b(lang, 'Build Your Detailed Checkup Pass', 'Crea tu pase detallado de consulta')} />
+      <Reveal className="mx-auto mb-6 flex w-full max-w-xl flex-col items-center gap-2.5 rounded-[1.75rem] border border-border bg-card/70 px-5 py-4 text-center">
+        <p className="text-sm font-semibold">
+          {b(lang, 'Have a photo of a rash, throat, or injury?', '¿Tienes una foto de un sarpullido, la garganta o una lesión?')}
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('vault')}
+          className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs font-bold hover:bg-secondary"
+        >
+          <Camera className="size-3.5 text-primary" aria-hidden="true" />
+          {b(lang, 'Open Photo Vault', 'Abrir fotos de la visita')}
+        </button>
+      </Reveal>
       <Reveal>
         <div id="tour-print">
           <CheckupStepper />
@@ -299,28 +289,19 @@ function LearnView() {
   return (
     <>
       <section className="min-h-[60vh] px-4 pb-16 pt-4 sm:px-5 lg:pt-8">
-        <SectionHeading
-          eyebrow={b(lang, 'Tap to explore', 'Toca para explorar')}
-          title={b(lang, 'Tap-to-Explore Body & Wellness Guide', 'Guía del cuerpo y bienestar')}
-        />
+        <SectionHeading title={b(lang, 'Tap-to-Explore Body & Wellness Guide', 'Guía del cuerpo y bienestar')} />
         <Reveal>
           <BodyGuide />
         </Reveal>
       </section>
       <section id="decoder" className="border-t border-border px-4 pb-16 pt-14 sm:px-5 lg:pb-24">
-        <SectionHeading
-          eyebrow={b(lang, 'Plain-English decoder', 'Decodificador en lenguaje claro')}
-          title={b(lang, 'Heard a word you didn’t get?', '¿Escuchaste una palabra que no entendiste?')}
-        />
+        <SectionHeading title={b(lang, 'Heard a word you didn’t get?', '¿Escuchaste una palabra que no entendiste?')} />
         <Reveal>
           <Decoder />
         </Reveal>
       </section>
       <section className="border-t border-border px-4 pb-24 pt-14 sm:px-5">
-        <SectionHeading
-          eyebrow={b(lang, 'Clinical reasoning simulator', 'Simulador de razonamiento clínico')}
-          title={b(lang, 'Teen & Pre-Med Case Challenge', 'Reto de casos para adolescentes y pre-medicina')}
-        />
+        <SectionHeading title={b(lang, 'Teen & Pre-Med Case Challenge', 'Reto de casos para adolescentes y pre-medicina')} />
         <Reveal>
           <CaseChallenge />
         </Reveal>
@@ -334,20 +315,14 @@ function CareView() {
   return (
     <>
       <section id="tour-vitals" className="min-h-[60vh] scroll-mt-24 px-4 pb-16 pt-4 sm:px-5 lg:pt-8">
-        <SectionHeading
-          eyebrow={b(lang, 'Interactive benchmarks', 'Referencias interactivas')}
-          title={b(lang, 'AAP Normal Pediatric Vitals & Sleep Benchmarks', 'Signos vitales y sueño pediátricos (referencia AAP)')}
-        />
+        <SectionHeading title={b(lang, 'AAP Normal Pediatric Vitals & Sleep Benchmarks', 'Signos vitales y sueño pediátricos (referencia AAP)')} />
         <Reveal>
           <VitalsCard />
         </Reveal>
       </section>
       <section className="border-t border-border px-4 pb-24 pt-12 sm:px-5">
         <div className="mx-auto max-w-2xl">
-          <SectionHeading
-            eyebrow={b(lang, 'Urgent care & nurse line', 'Urgencias y línea de enfermería')}
-            title={b(lang, 'Need care now?', '¿Necesitas atención ahora?')}
-          />
+          <SectionHeading title={b(lang, 'Need care now?', '¿Necesitas atención ahora?')} />
           <Reveal>
             <UrgentCareCard />
           </Reveal>
@@ -362,19 +337,31 @@ function WalletView() {
   return (
     <>
       <section className="min-h-[60vh] px-4 pb-12 pt-4 sm:px-5 lg:pt-8">
-        <SectionHeading
-          eyebrow={b(lang, 'My wallet', 'Mi billetera')}
-          title={b(lang, 'Saved Passes', 'Pases guardados')}
-        />
+        <SectionHeading title={b(lang, 'Saved Passes', 'Pases guardados')} />
+        <Reveal>
+          <div
+            id="tour-sync"
+            className="mx-auto mb-6 flex w-full max-w-6xl flex-col gap-3 rounded-[1.75rem] border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
+          >
+            <div>
+              <p className="text-sm font-extrabold">{b(lang, 'Save your progress', 'Guarda tu progreso')}</p>
+              <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+                {b(
+                  lang,
+                  'Guest Mode keeps everything on this device. Signing in is optional and merges local passes, profiles, notes, and pinned questions without overwriting existing records.',
+                  'El modo invitado guarda todo en este dispositivo. Iniciar sesión es opcional y combina pases, perfiles, notas y preguntas sin sobrescribir registros existentes.',
+                )}
+              </p>
+            </div>
+            <AccountButton alwaysShowLabel />
+          </div>
+        </Reveal>
         <Reveal>
           <SavedPasses />
         </Reveal>
       </section>
       <section className="border-t border-border px-4 pb-24 pt-12 sm:px-5">
-        <SectionHeading
-          eyebrow={b(lang, 'Visit companion', 'Compañero de consulta')}
-          title={b(lang, '15-Minute Checkup Playbook', 'Guía de consulta de 15 minutos')}
-        />
+        <SectionHeading title={b(lang, '15-Minute Checkup Playbook', 'Guía de consulta de 15 minutos')} />
         <Reveal>
           <Playbook />
         </Reveal>
@@ -433,19 +420,22 @@ function WorkspaceInner() {
         transition={{ duration: reduce ? 0 : TRANSITION_MS / 1000, ease: 'easeOut' }}
       >
         {/* Views stay mounted so drafts, pinned questions, and imports persist across tabs */}
-        <div hidden={view !== 'home'}>
+        <div hidden={view !== 'home'} data-active={view === 'home' ? 'true' : 'false'} className={view === 'home' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
           <HomeView />
         </div>
-        <div hidden={view !== 'pass'}>
+        <div hidden={view !== 'pass'} data-active={view === 'pass' ? 'true' : 'false'} className={view === 'pass' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
           <PassView />
         </div>
-        <div hidden={view !== 'learn'}>
+        <div hidden={view !== 'vault'} data-active={view === 'vault' ? 'true' : 'false'} className={view === 'vault' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
+          <PhotoVaultView />
+        </div>
+        <div hidden={view !== 'learn'} data-active={view === 'learn' ? 'true' : 'false'} className={view === 'learn' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
           <LearnView />
         </div>
-        <div hidden={view !== 'care'}>
+        <div hidden={view !== 'care'} data-active={view === 'care' ? 'true' : 'false'} className={view === 'care' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
           <CareView />
         </div>
-        <div hidden={view !== 'wallet'}>
+        <div hidden={view !== 'wallet'} data-active={view === 'wallet' ? 'true' : 'false'} className={view === 'wallet' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
           <WalletView />
         </div>
       </motion.main>

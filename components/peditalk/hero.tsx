@@ -10,8 +10,6 @@ import { useLang, b } from '@/lib/i18n'
 
 const spring = { type: 'spring', stiffness: 200, damping: 24 } as const
 
-const headline = ['Walk', 'into', 'your', 'next', 'checkup']
-
 function EcgLine() {
   const reduce = useReducedMotion()
   return (
@@ -85,8 +83,7 @@ function TiltCard() {
   const rotateX = useTransform(sy, [0, 1], [12, -12])
   const glare = useTransform(
     [sx, sy],
-    ([x, y]) =>
-      `radial-gradient(circle at ${(x as number) * 100}% ${(y as number) * 100}%, rgba(255,255,255,0.35), transparent 55%)`,
+    ([x, y]) => `radial-gradient(circle at ${(x as number) * 100}% ${(y as number) * 100}%, rgba(255,255,255,0.35), transparent 55%)`,
   )
 
   function onMove(e: PointerEvent<HTMLDivElement>) {
@@ -101,12 +98,7 @@ function TiltCard() {
   }
 
   return (
-    <div
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      className="relative flex w-full max-w-sm justify-center"
-      style={{ perspective: 1200 }}
-    >
+    <div onPointerMove={onMove} onPointerLeave={onLeave} className="relative flex w-full max-w-sm justify-center" style={{ perspective: 1200 }}>
       <motion.div
         initial={{ opacity: 0, rotate: 0, y: 40 }}
         animate={{ opacity: 1, rotate: 7, y: 0 }}
@@ -122,11 +114,7 @@ function TiltCard() {
       >
         <motion.div style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }} className="relative w-full">
           <PassCard data={sample} />
-          <motion.div
-            className="pointer-events-none absolute inset-0 rounded-3xl"
-            style={{ background: glare }}
-            aria-hidden="true"
-          />
+          <motion.div className="pointer-events-none absolute inset-0 rounded-3xl" style={{ background: glare }} aria-hidden="true" />
         </motion.div>
       </motion.div>
     </div>
@@ -145,110 +133,58 @@ export function Hero() {
   }
 
   return (
-    <section className="relative overflow-hidden">
+    <section className="relative overflow-hidden bg-[#FAF8F5]">
       <div
-        className="pointer-events-none absolute inset-0 [background-image:radial-gradient(var(--border)_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]"
+        className="pointer-events-none absolute -right-40 -top-52 size-[42rem] rounded-full bg-[radial-gradient(circle,rgba(5,150,105,0.10)_0%,rgba(5,150,105,0)_70%)]"
         aria-hidden="true"
       />
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-14 px-5 pb-10 pt-10 lg:flex-row lg:gap-12 lg:pt-16">
-        <div className="flex flex-1 flex-col items-center gap-6 text-center lg:items-start lg:text-left">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={spring}
-            className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold"
-          >
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-primary" />
-            </span>
-            Pediatric visit prep
-            <span className="text-muted-foreground">·</span>
-            <span className="font-mono text-muted-foreground">v2.6</span>
-          </motion.div>
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-12 px-5 pb-10 pt-10 lg:flex-row lg:gap-14 lg:pb-14 lg:pt-16">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={spring}
+          className="flex flex-1 flex-col items-center gap-6 text-center lg:items-start lg:text-left"
+        >
+          <p className="text-sm font-semibold text-muted-foreground">
+            Pediatric visit prep <span className="text-muted-foreground/50">·</span> Free <span className="text-muted-foreground/50">·</span> No login
+          </p>
 
-          <h1 className="text-balance text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
-            {headline.map((w, i) => (
-              <motion.span
-                key={w}
-                initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ ...spring, delay: 0.08 + i * 0.06 }}
-                className="mr-[0.25em] inline-block"
-              >
-                {w}
-              </motion.span>
-            ))}
-            <motion.span
-              initial={{ opacity: 0, scale: 0.6, rotate: -6 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 14, delay: 0.45 }}
-              className="mr-[0.25em] inline-block text-primary"
-            >
-              ready
-            </motion.span>
-            <motion.span
-              initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ ...spring, delay: 0.55 }}
-              className="inline-block"
-            >
-              {b(lang, 'in 30 seconds.', 'en 30 segundos.')}
-            </motion.span>
+          <h1 className="text-balance text-5xl font-extrabold leading-[1.03] tracking-tight sm:text-6xl lg:text-7xl">
+            Walk into your next checkup <span className="text-primary">ready</span>{' '}
+            {b(lang, 'in 30 seconds.', 'en 30 segundos.')}
           </h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...spring, delay: 0.65 }}
-            className="max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground"
-          >
+          <p className="max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">
             {b(
               lang,
               'Log multiple symptoms (or type any unlisted issue), meds, allergies, safety flags, and urgency — and print a crisp 1-page doctor sheet in under a minute.',
               'Anota varios síntomas (o escribe cualquiera no listado), medicamentos, alergias, señales de seguridad y urgencia — e imprime una hoja clara de 1 página en menos de un minuto.',
             )}
-          </motion.p>
+          </p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...spring, delay: 0.75 }}
-            className="flex flex-wrap items-center justify-center gap-3"
-          >
-            <motion.a
-              href="#pass"
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('pass')
-              }}
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+            <motion.button
+              type="button"
+              onClick={() => navigate('pass')}
               whileTap={{ scale: 0.95 }}
               whileHover={{ y: -3, scale: 1.02 }}
               className="group flex h-14 items-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background shadow-lg shadow-foreground/20"
             >
-              Make my pass
+              {b(lang, 'Make my pass', 'Crear mi pase')}
               <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
-            </motion.a>
-            <motion.a
-              href="#guide"
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('learn')
-              }}
+            </motion.button>
+            <motion.button
+              type="button"
+              onClick={() => navigate('learn')}
               whileTap={{ scale: 0.95 }}
               whileHover={{ y: -3 }}
               className="flex h-14 items-center rounded-full border-2 border-border bg-card px-7 text-base font-semibold"
             >
               {b(lang, 'Explore the body guide', 'Explorar la guía del cuerpo')}
-            </motion.a>
-          </motion.div>
+            </motion.button>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...spring, delay: 0.82 }}
-            className="flex flex-wrap items-center justify-center gap-2 lg:justify-start"
-          >
+          <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
             <button
               type="button"
               onClick={loadSample}
@@ -262,14 +198,9 @@ export function Hero() {
             <span className="text-xs font-medium text-muted-foreground">
               {b(lang, 'Guest Mode · nothing leaves this device', 'Modo invitado · nada sale de este dispositivo')}
             </span>
-          </motion.div>
+          </div>
 
-          <motion.ul
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.95 }}
-            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground lg:justify-start"
-          >
+          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground lg:justify-start">
             <li className="flex items-center gap-1.5">
               <Lock className="size-4 text-primary" aria-hidden="true" />
               Stored on your device
@@ -282,8 +213,8 @@ export function Hero() {
               <Sparkles className="size-4 text-coral" aria-hidden="true" />
               1-page printable MD sheet
             </li>
-          </motion.ul>
-        </div>
+          </ul>
+        </motion.div>
 
         <div id="tour-pass" className="relative flex w-full flex-1 justify-center py-6">
           <TiltCard />
@@ -292,7 +223,7 @@ export function Hero() {
               <HeartPulse className="size-5" aria-hidden="true" />
             </span>
             <span className="flex flex-col leading-tight">
-              <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Resting</span>
+              <span className="text-[11px] font-semibold text-muted-foreground">Resting</span>
               <LiveHeartRate />
             </span>
           </FloatingChip>

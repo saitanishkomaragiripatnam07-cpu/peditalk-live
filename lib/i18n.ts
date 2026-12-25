@@ -58,6 +58,7 @@ export function useLang() {
 export const NAV_COPY: Record<Lang, Record<string, string>> = {
   en: {
     pass: 'Pass',
+    vault: 'Photo Vault',
     learn: 'Body & Decoder',
     care: 'Vitals & Care',
     wallet: 'Wallet',
@@ -72,6 +73,7 @@ export const NAV_COPY: Record<Lang, Record<string, string>> = {
   },
   es: {
     pass: 'Pase',
+    vault: 'Fotos',
     learn: 'Cuerpo y decodificador',
     care: 'Signos y cuidado',
     wallet: 'Billetera',

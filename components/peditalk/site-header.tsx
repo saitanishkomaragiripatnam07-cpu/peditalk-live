@@ -2,19 +2,17 @@
 
 import { useState } from 'react'
 import { motion, useMotionValueEvent, useScroll } from 'motion/react'
-import { ArrowRight, BookOpen, ClipboardList, HeartPulse, HelpCircle, WalletCards, type LucideIcon } from 'lucide-react'
-import { AccountButton } from './account-button'
+import { ArrowRight, BookOpen, Camera, ClipboardList, WalletCards, type LucideIcon } from 'lucide-react'
 import { LanguageToggle } from './language-toggle'
 import { Logo } from './logo'
 import { useAppNav, type ViewId } from './navigation-context'
-import { replayTour } from './tour-overlay'
 import { useLang, copy } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 const tabs: { id: ViewId; key: string; icon: LucideIcon }[] = [
   { id: 'pass', key: 'pass', icon: ClipboardList },
+  { id: 'vault', key: 'vault', icon: Camera },
   { id: 'learn', key: 'learn', icon: BookOpen },
-  { id: 'care', key: 'care', icon: HeartPulse },
   { id: 'wallet', key: 'wallet', icon: WalletCards },
 ]
 
@@ -91,24 +89,12 @@ export function SiteHeader() {
             </nav>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <LanguageToggle compact />
-              <button
-                type="button"
-                onClick={() => replayTour()}
-                aria-label={copy(lang, 'tour')}
-                title={copy(lang, 'tour')}
-                className="flex size-10 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-              >
-                <HelpCircle className="size-4" aria-hidden="true" />
-              </button>
-              <span id="tour-sync" className="inline-flex">
-                <AccountButton />
-              </span>
               <motion.button
                 type="button"
                 onClick={() => navigate('pass')}
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.95 }}
-                className="group hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-foreground pl-4 pr-3.5 text-sm font-semibold text-background xl:flex"
+                className="group hidden h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-foreground pl-4 pr-3.5 text-sm font-semibold text-background sm:flex"
               >
                 {copy(lang, 'makePass')}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

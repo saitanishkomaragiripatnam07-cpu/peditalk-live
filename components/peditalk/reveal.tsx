@@ -16,7 +16,7 @@ export function Reveal({ children, className }: { children: React.ReactNode; cla
   )
 }
 
-export function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
+export function SectionHeading({ title }: { title: string }) {
   return (
     <motion.div
       initial="hidden"
@@ -25,13 +25,6 @@ export function SectionHeading({ eyebrow, title }: { eyebrow: string; title: str
       variants={{ show: { transition: { staggerChildren: 0.08 } } }}
       className="mx-auto mb-10 flex max-w-3xl flex-col items-center gap-3 text-center"
     >
-      <motion.p
-        variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
-        className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs font-semibold uppercase tracking-widest text-coral"
-      >
-        <span className="size-1.5 rounded-full bg-coral" aria-hidden="true" />
-        {eyebrow}
-      </motion.p>
       <motion.h2
         variants={{ hidden: { opacity: 0, y: 24, filter: 'blur(6px)' }, show: { opacity: 1, y: 0, filter: 'blur(0px)' } }}
         transition={{ type: 'spring', stiffness: 140, damping: 20 }}

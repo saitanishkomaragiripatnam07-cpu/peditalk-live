@@ -236,6 +236,10 @@ function mergeById(existing: unknown[], local: unknown[], keyOf: (item: Record<s
   return merged
 }
 
+function stringKey(value: unknown): string | null {
+  return typeof value === 'string' ? value.trim().toLowerCase() : null
+}
+
 function mergeLocalArray(anonKey: string, userKey: string, limit: number, keyOf: (item: Record<string, unknown>) => string | null, maxLen = 120) {
   const existing = asList(readJson(userKey))
   const local = asList(readJson(anonKey))
@@ -259,9 +263,7 @@ export function mergeLocalDataOnSignIn(emailInput: string) {
         ? `${v.name.toLowerCase()}|${String(v.age ?? '')}`
         : null,
   )
-  mergeLocalArray('peditalk:pinned-questions', `peditalk:u:${email}:pinned`, 40, (v) =>
-    typeof v === 'string' ? v.trim().toLowerCase() : null,
-  )
+  mergeLocalArray('peditalk:pinned-questions', `peditalk:u:${email}:pinned`, 40, stringKey)
 
   // Visit notes are a map keyed by passId: keep existing entries, add missing local ones.
   const existingNotes = asRecord(readJson(`peditalk:u:${email}:visit-notes`)) ?? {}

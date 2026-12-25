@@ -7,8 +7,9 @@ import { SignInModal } from './sign-in-modal'
 import { SPRING } from '@/lib/motion'
 import { useQuiz, useWellness } from '@/lib/progress'
 import { initials, roleLabel, signOut, useProfile } from '@/lib/session'
+import { cn } from '@/lib/utils'
 
-export function AccountButton() {
+export function AccountButton({ alwaysShowLabel = false }: { alwaysShowLabel?: boolean } = {}) {
   const profile = useProfile()
   const wellness = useWellness()
   const quiz = useQuiz()
@@ -35,7 +36,7 @@ export function AccountButton() {
           className="flex h-10 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-3 text-sm font-semibold transition-colors hover:border-primary/40 sm:px-4"
         >
           <UserRound className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="hidden sm:inline">Sign In / Save Progress</span>
+          <span className={cn(alwaysShowLabel ? 'inline' : 'hidden sm:inline')}>Sign In / Save Progress</span>
         </motion.button>
         <SignInModal open={open} onClose={close} />
       </>
@@ -60,7 +61,9 @@ export function AccountButton() {
         <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
           {initials(profile.name)}
         </span>
-        <span className="hidden max-w-24 truncate text-sm font-semibold sm:inline">{first}</span>
+        <span className={cn('max-w-24 truncate text-sm font-semibold', alwaysShowLabel ? 'inline' : 'hidden sm:inline')}>
+          {first}
+        </span>
       </motion.button>
       <AnimatePresence>
         {menu ? (

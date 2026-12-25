@@ -10,6 +10,7 @@
     "remotion:studio": "remotion studio remotion/index.ts",
     "remotion:render": "remotion render remotion/index.ts PediTalkInstagramReel out/PediTalkInstagramReel.mp4 --codec=h264 --crf=18",
     "remotion:render-v2": "remotion render remotion/index.ts IntroducingPediTalkV2 out/PediTalkV2-Walkthrough.mp4 --codec=h264 --crf=18",
+    "remotion:render-v2-promo": "remotion render remotion/index.ts PediTalkV2Promo out/PediTalkV2-Promo.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p",
     "render:highlights": "node scripts/make-sounds.mjs && node scripts/render-highlights.mjs"
   },
   "dependencies": {

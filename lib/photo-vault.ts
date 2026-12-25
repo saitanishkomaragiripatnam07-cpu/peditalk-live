@@ -105,8 +105,10 @@ function subscribe(listener: () => void) {
   }
 }
 
-function useVault() {
-  return useSyncExternalStore(subscribe, read, () => ({}))
+const EMPTY_VAULT: Record<string, PhotoPin[]> = {}
+
+function useVault(): Record<string, PhotoPin[]> {
+  return useSyncExternalStore<Record<string, PhotoPin[]>>(subscribe, read, () => EMPTY_VAULT)
 }
 
 function makeId() {

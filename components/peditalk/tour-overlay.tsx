@@ -53,7 +53,7 @@ export const TOUR_STEPS: {
     },
   },
   {
-    view: 'home',
+    view: 'wallet',
     selector: '#tour-sync',
     en: {
       title: 'Optional account sync',

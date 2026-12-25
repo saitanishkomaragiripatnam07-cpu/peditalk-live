@@ -11,11 +11,12 @@ import type { PassData } from '@/lib/pass-types'
  *  - wallet : Saved Passes + Visit Notes + 15-min Playbook
  *  - home   : landing (reached from the logo, not a top-level tab)
  */
-export type ViewId = 'home' | 'pass' | 'learn' | 'care' | 'wallet'
+export type ViewId = 'home' | 'pass' | 'vault' | 'learn' | 'care' | 'wallet'
 
 export const viewLabels: Record<ViewId, string> = {
   home: 'Home',
   pass: 'Checkup Pass',
+  vault: 'Photo Vault',
   learn: 'Body & Decoder',
   care: 'Vitals & Care',
   wallet: 'Wallet',
@@ -51,8 +52,10 @@ type NavigationState = {
 
 const NavigationContext = createContext<NavigationState | null>(null)
 
-const VALID_VIEWS: ViewId[] = ['home', 'pass', 'learn', 'care', 'wallet']
+const VALID_VIEWS: ViewId[] = ['home', 'pass', 'vault', 'learn', 'care', 'wallet']
 const LEGACY: Record<string, ViewId> = {
+  photos: 'vault',
+  photo: 'vault',
   guide: 'learn',
   quiz: 'learn',
   decoder: 'learn',

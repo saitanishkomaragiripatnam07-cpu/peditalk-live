@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookmarkPlus,
+  Camera,
   Check,
   ClipboardList,
   Copy,
@@ -68,7 +69,7 @@ export function CheckupStepper() {
   const origin = useOrigin()
   const { save, isSaved } = useSavedPasses()
   const { printPass, printSchoolPass } = usePrintPass()
-  const { passImport, clearImport, importToPass } = useAppNav()
+  const { passImport, clearImport, importToPass, navigate } = useAppNav()
   const pinned = usePinnedQuestions()
 
   const [step, setStep] = useState(0)
@@ -1537,15 +1538,6 @@ export function CheckupStepper() {
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  onClick={copyPortal}
-                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
-                >
-                  {copiedPortal ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Copy className="size-4 shrink-0" aria-hidden="true" />}
-                  <span aria-live="polite">{copiedPortal ? 'Copied for Portal!' : 'Copy for MyChart / Portal'}</span>
-                </motion.button>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
                   onClick={() => printPass(pass)}
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25"
                 >
@@ -1555,16 +1547,44 @@ export function CheckupStepper() {
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  onClick={() => downloadPassPng(pass)}
+                  onClick={() => setHandoffOpen(true)}
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-coral px-4 text-sm font-semibold text-coral-foreground shadow-lg shadow-coral/25"
                 >
-                  <Download className="size-4 shrink-0" aria-hidden="true" />
-                  Download Wallet Pass
+                  <HeartHandshake className="size-4 shrink-0" aria-hidden="true" />
+                  Clinic Handoff Link
+                </motion.button>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={handleShare}
+                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
+                >
+                  {copied ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Share2 className="size-4 shrink-0" aria-hidden="true" />}
+                  <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Link / QR'}</span>
                 </motion.button>
               </motion.div>
 
-              {/* Secondary utilities */}
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              {/* Secondary tools, tucked under the 3 primary actions */}
+              <div className="flex w-full max-w-xl flex-col items-center gap-2">
+                <div className="h-px w-full bg-border" aria-hidden="true" />
+                <p className="text-[11px] font-semibold text-muted-foreground">More tools</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={copyPortal}
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
+                >
+                  {copiedPortal ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                  <span aria-live="polite">{copiedPortal ? 'Copied for Portal!' : 'Copy for MyChart / Portal'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadPassPng(pass)}
+                  className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
+                >
+                  <Download className="size-3.5" aria-hidden="true" />
+                  Download Wallet Pass
+                </button>
                 <button
                   type="button"
                   onClick={() => setDoctorViewOpen(true)}
@@ -1583,19 +1603,11 @@ export function CheckupStepper() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setHandoffOpen(true)}
-                  className="flex h-10 items-center gap-1.5 rounded-full border border-coral/40 bg-coral/10 px-4 text-xs font-semibold text-foreground hover:bg-coral/20"
-                >
-                  <HeartHandshake className="size-3.5" aria-hidden="true" />
-                  Clinic Handoff Link
-                </button>
-                <button
-                  type="button"
-                  onClick={handleShare}
+                  onClick={() => navigate('vault')}
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
-                  {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Share2 className="size-3.5" aria-hidden="true" />}
-                  <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Link / QR'}</span>
+                  <Camera className="size-3.5" aria-hidden="true" />
+                  Photo Vault
                 </button>
                 <button
                   type="button"
@@ -1625,6 +1637,7 @@ export function CheckupStepper() {
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   New Pass
                 </button>
+                </div>
               </div>
             </motion.div>
           )}
