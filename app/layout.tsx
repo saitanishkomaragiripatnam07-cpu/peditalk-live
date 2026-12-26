@@ -7,7 +7,7 @@ const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'PediTalk — Walk into your next checkup ready',
+  title: 'PediTalk — Visit prep, made calm.',
   description:
     'Write down what is going on, print a one-page sheet for the doctor, and keep photos and questions in one calm place. A simple visit-prep tool for parents and teens.',
   generator: 'v0.app',

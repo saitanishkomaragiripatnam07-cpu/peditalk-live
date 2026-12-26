@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type PointerEvent } from 'react'
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
-import { ArrowDown, HeartPulse, Lock, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, HeartPulse, Sparkles } from 'lucide-react'
 import { PassCard } from './pass-card'
 import { useAppNav } from './navigation-context'
 import { SAMPLE_PASS as sample, makeSamplePass } from '@/lib/sample-pass'
@@ -36,45 +36,16 @@ function LiveHeartRate() {
     return () => clearInterval(id)
   }, [])
   return (
-    <span className="font-mono text-lg font-bold tabular-nums">
+    <span className="font-mono text-base font-bold tabular-nums">
       {bpm}
-      <span className="ml-1 text-xs font-semibold text-muted-foreground">bpm</span>
+      <span className="ml-1 text-[10px] font-semibold text-muted-foreground">bpm</span>
     </span>
-  )
-}
-
-function FloatingChip({
-  children,
-  className,
-  delay,
-  floatY = 8,
-}: {
-  children: React.ReactNode
-  className: string
-  delay: number
-  floatY?: number
-}) {
-  const reduce = useReducedMotion()
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ ...spring, delay }}
-      className={`absolute z-20 ${className}`}
-    >
-      <motion.div
-        animate={reduce ? undefined : { y: [0, -floatY, 0] }}
-        transition={{ duration: 4 + delay, repeat: Infinity, ease: 'easeInOut' }}
-        className="flex items-center gap-3 rounded-2xl border border-border bg-card/90 px-4 py-3 shadow-xl shadow-foreground/10 backdrop-blur-xl"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
   )
 }
 
 function TiltCard() {
   const reduce = useReducedMotion()
+  const { lang } = useLang()
   const px = useMotionValue(0.5)
   const py = useMotionValue(0.5)
   const sx = useSpring(px, { stiffness: 150, damping: 18 })
@@ -98,25 +69,58 @@ function TiltCard() {
   }
 
   return (
-    <div onPointerMove={onMove} onPointerLeave={onLeave} className="relative flex w-full max-w-sm justify-center" style={{ perspective: 1200 }}>
-      <motion.div
-        initial={{ opacity: 0, rotate: 0, y: 40 }}
-        animate={{ opacity: 1, rotate: 7, y: 0 }}
-        transition={{ ...spring, delay: 0.5 }}
-        className="absolute inset-x-8 top-6 bottom-2 rounded-3xl bg-coral"
-        aria-hidden="true"
-      />
-      <motion.div
-        initial={{ opacity: 0, rotateY: -90, y: 40 }}
-        animate={{ opacity: 1, rotateY: 0, y: 0 }}
-        transition={{ type: 'spring', stiffness: 110, damping: 15, delay: 0.6 }}
-        className="relative w-full"
+    <div className="flex w-full max-w-sm flex-col gap-3">
+      <div
+        onPointerMove={onMove}
+        onPointerLeave={onLeave}
+        className="relative flex w-full justify-center"
+        style={{ perspective: 1200 }}
       >
-        <motion.div style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }} className="relative w-full">
-          <PassCard data={sample} />
-          <motion.div className="pointer-events-none absolute inset-0 rounded-3xl" style={{ background: glare }} aria-hidden="true" />
+        <motion.div
+          initial={{ opacity: 0, rotate: 0, y: 40 }}
+          animate={{ opacity: 1, rotate: 7, y: 0 }}
+          transition={{ ...spring, delay: 0.5 }}
+          className="absolute inset-x-8 top-6 bottom-2 rounded-3xl bg-coral"
+          aria-hidden="true"
+        />
+        <motion.div
+          initial={{ opacity: 0, rotateY: -90, y: 40 }}
+          animate={{ opacity: 1, rotateY: 0, y: 0 }}
+          transition={{ type: 'spring', stiffness: 110, damping: 15, delay: 0.6 }}
+          className="relative w-full"
+        >
+          <motion.div style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }} className="relative w-full">
+            <PassCard data={sample} />
+            <motion.div className="pointer-events-none absolute inset-0 rounded-3xl" style={{ background: glare }} aria-hidden="true" />
+          </motion.div>
         </motion.div>
-      </motion.div>
+      </div>
+
+      {/* Anchored status badges. They stay inside this container, below the card, never over the QR or header. */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-coral/15 text-coral">
+            <HeartPulse className="size-4" aria-hidden="true" />
+          </span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {b(lang, 'Resting', 'Reposo')}
+            </span>
+            <LiveHeartRate />
+          </span>
+        </div>
+        <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-sm">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <Sparkles className="size-4" aria-hidden="true" />
+          </span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="text-xs font-bold">{b(lang, 'Pass ready', 'Pase listo')}</span>
+            <span className="truncate text-[10px] text-muted-foreground">
+              {b(lang, 'Urgency 6/10', 'Urgencia 6/10')}
+            </span>
+          </span>
+        </div>
+      </div>
     </div>
   )
 }
@@ -133,36 +137,31 @@ export function Hero() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-[#FAF8F5]">
+    <section className="relative overflow-hidden bg-[#FAF8F5] pt-6 lg:pt-10">
       <div
         className="pointer-events-none absolute -right-40 -top-52 size-[42rem] rounded-full bg-[radial-gradient(circle,rgba(5,150,105,0.10)_0%,rgba(5,150,105,0)_70%)]"
         aria-hidden="true"
       />
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-12 px-5 pb-10 pt-10 lg:flex-row lg:gap-14 lg:pb-14 lg:pt-16">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-10 px-5 pb-10 pt-6 lg:flex-row lg:gap-14 lg:pb-14 lg:pt-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
-          className="flex flex-1 flex-col items-center gap-6 text-center lg:items-start lg:text-left"
+          className="flex flex-1 flex-col items-center gap-5 text-center lg:items-start lg:text-left"
         >
-          <p className="text-sm font-semibold text-muted-foreground">
-            Pediatric visit prep <span className="text-muted-foreground/50">·</span> Free <span className="text-muted-foreground/50">·</span> No login
-          </p>
-
           <h1 className="text-balance text-5xl font-extrabold leading-[1.03] tracking-tight sm:text-6xl lg:text-7xl">
-            Walk into your next checkup <span className="text-primary">ready</span>{' '}
-            {b(lang, 'in 30 seconds.', 'en 30 segundos.')}
+            {b(lang, 'Visit prep, made calm.', 'La visita, con calma.')}
           </h1>
 
-          <p className="max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">
+          <p className="max-w-md text-pretty text-lg leading-relaxed text-muted-foreground">
             {b(
               lang,
-              'Log multiple symptoms (or type any unlisted issue), meds, allergies, safety flags, and urgency — and print a crisp 1-page doctor sheet in under a minute.',
-              'Anota varios síntomas (o escribe cualquiera no listado), medicamentos, alergias, señales de seguridad y urgencia — e imprime una hoja clara de 1 página en menos de un minuto.',
+              'Plain notes for your child’s visit, saved on this device.',
+              'Notas claras para la visita de tu hijo, guardadas en este dispositivo.',
             )}
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+          <div className="flex flex-wrap items-center justify-center gap-4 lg:justify-start">
             <motion.button
               type="button"
               onClick={() => navigate('pass')}
@@ -170,72 +169,24 @@ export function Hero() {
               whileHover={{ y: -3, scale: 1.02 }}
               className="group flex h-14 items-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background shadow-lg shadow-foreground/20"
             >
-              {b(lang, 'Make my pass', 'Crear mi pase')}
-              <ArrowDown className="size-4 transition-transform group-hover:translate-y-0.5" aria-hidden="true" />
+              {b(lang, 'Start Check-In', 'Iniciar registro')}
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </motion.button>
-            <motion.button
-              type="button"
-              onClick={() => navigate('learn')}
-              whileTap={{ scale: 0.95 }}
-              whileHover={{ y: -3 }}
-              className="flex h-14 items-center rounded-full border-2 border-border bg-card px-7 text-base font-semibold"
-            >
-              {b(lang, 'Explore the body guide', 'Explorar la guía del cuerpo')}
-            </motion.button>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
             <button
               type="button"
               onClick={loadSample}
               aria-pressed={sampleOn}
-              className="flex h-11 items-center gap-2 rounded-full border-2 border-dashed border-primary/45 bg-primary/5 px-4 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+              className="text-base font-bold text-primary underline underline-offset-4 hover:text-primary/80"
             >
               {sampleOn
-                ? b(lang, 'Sample loaded — opening pass…', 'Ejemplo cargado — abriendo pase…')
-                : b(lang, 'Try sample (Maya Patel)', 'Probar ejemplo (Maya Patel)')}
+                ? b(lang, 'Opening sample…', 'Abriendo ejemplo…')
+                : b(lang, 'Try Sample', 'Probar ejemplo')}
             </button>
-            <span className="text-xs font-medium text-muted-foreground">
-              {b(lang, 'Guest Mode · nothing leaves this device', 'Modo invitado · nada sale de este dispositivo')}
-            </span>
           </div>
-
-          <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium text-muted-foreground lg:justify-start">
-            <li className="flex items-center gap-1.5">
-              <Lock className="size-4 text-primary" aria-hidden="true" />
-              Stored on your device
-            </li>
-            <li className="flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-primary" aria-hidden="true" />
-              Multi-symptom + custom issues
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Sparkles className="size-4 text-coral" aria-hidden="true" />
-              1-page printable MD sheet
-            </li>
-          </ul>
         </motion.div>
 
         <div id="tour-pass" className="relative flex w-full flex-1 justify-center py-6">
           <TiltCard />
-          <FloatingChip className="-left-2 top-[42%] sm:left-0 lg:-left-8" delay={1}>
-            <span className="flex size-9 items-center justify-center rounded-xl bg-coral/15 text-coral">
-              <HeartPulse className="size-5" aria-hidden="true" />
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-[11px] font-semibold text-muted-foreground">Resting</span>
-              <LiveHeartRate />
-            </span>
-          </FloatingChip>
-          <FloatingChip className="-right-2 bottom-24 sm:right-0 lg:-right-4" delay={1.2} floatY={10}>
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <Sparkles className="size-5" aria-hidden="true" />
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-sm font-bold">Pass ready</span>
-              <span className="text-xs text-muted-foreground">Urgency 6/10 · Ready</span>
-            </span>
-          </FloatingChip>
         </div>
       </div>
       <div className="relative mx-auto max-w-6xl px-5 pb-6">

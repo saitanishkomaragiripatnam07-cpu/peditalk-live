@@ -23,7 +23,6 @@ import { ScrollProgress } from './scroll-progress'
 import { SiteFooter } from './site-footer'
 import { VitalsCard } from './vitals-card'
 import { TourOverlay } from './tour-overlay'
-import { ClinicalHeader } from './clinical-header'
 import { GuideBuddy } from './guide-buddy'
 import { useV3Settings } from '@/lib/v3-settings'
 import { useLang, b } from '@/lib/i18n'
@@ -418,7 +417,6 @@ function WorkspaceInner() {
     <div id="top" className="min-h-screen pb-20 lg:pb-0">
       <ScrollProgress />
       <SiteHeader />
-      <ClinicalHeader />
       {authError && (
         <div role="alert" className="mx-auto mt-3 flex max-w-3xl items-start justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-xs font-bold text-red-900 ring-1 ring-red-500/30">
           <span>{authError}</span>
@@ -452,8 +450,8 @@ function WorkspaceInner() {
                 data-active={active ? 'true' : 'false'}
                 className={
                   active
-                    ? 'relative opacity-100 translate-y-0 transition-all duration-300 ease-out'
-                    : 'pointer-events-none invisible absolute inset-0 opacity-0 translate-y-1 transition-all duration-300 ease-out'
+                    ? 'relative z-10 opacity-100 translate-y-0 transition-all duration-300 ease-out'
+                    : 'pointer-events-none absolute inset-x-0 top-0 z-0 opacity-0 translate-y-2 transition-all duration-300 ease-out'
                 }
               >
                 {node}
