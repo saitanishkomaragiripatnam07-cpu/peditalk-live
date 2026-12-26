@@ -31,7 +31,6 @@ import {
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
 import {
   COURSE_OPTIONS,
-  getAllConcerns,
   hasHighRiskFlag,
   makePassId,
   RED_FLAG_OPTIONS,
@@ -57,7 +56,7 @@ import { cn } from '@/lib/utils'
 
 const spring = { type: 'spring', stiffness: 360, damping: 32 } as const
 const relationships: Relationship[] = ['Self / Teen', 'Child', 'Family Member']
-const stepLabels = ['Patient', 'Symptoms', 'Context', 'Urgency & Ask']
+const stepLabels = ['Who', 'Symptoms', 'Details', 'Urgency & Ask']
 
 function defaultRelationshipForRole(role?: string): Relationship {
   if (role === 'parent') return 'Child'
@@ -458,7 +457,7 @@ export function CheckupStepper() {
           aria-valuemin={0}
           aria-valuemax={4}
           aria-valuenow={Math.min(step + (done ? 0 : 1), 4)}
-          aria-label="Checkup Pass progress"
+          aria-label="Visit Notes progress"
         >
           {stepLabels.map((label, i) => (
             <button
@@ -508,7 +507,7 @@ export function CheckupStepper() {
               Try sample (Maya Patel)
             </button>
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              Guest Mode · saved on this device
+              Private · Saved on this device
             </span>
           </div>
           <FamilyProfileBar
@@ -556,7 +555,7 @@ export function CheckupStepper() {
                   Who is this pass for?
                 </h3>
                 <p className="text-base text-muted-foreground">
-                  Give your doctor the essentials upfront — including optional weight for accurate pediatric dosing.
+                  Tell us who needs care. Add weight if you know it, so dosing info is right.
                 </p>
               </div>
 
@@ -1453,7 +1452,7 @@ export function CheckupStepper() {
                   onClick={generatePass}
                   className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25"
                 >
-                  Generate Detailed Checkup Pass
+                  Create My Visit Notes
                   <Check className="size-4" aria-hidden="true" />
                 </motion.button>
               </div>
@@ -1477,13 +1476,13 @@ export function CheckupStepper() {
               )}
               <div className="flex flex-col items-center gap-1 text-center">
                 <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
-                  Clinical Pass {pass.passId} · Ready for check-in
+                  Visit Notes {pass.passId} · Ready to show
                 </p>
                 <h3 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
                   You&apos;re ready, {pass.patientName?.split(' ')[0] || 'let’s go'}.
                 </h3>
                 <p className="max-w-lg text-sm text-muted-foreground sm:text-base">
-                  Show it full-screen, print a crisp 1-page doctor sheet with urgency highlighted, or share the clean link.
+                  Show it to your doctor, print a one-page sheet, or share a simple link.
                 </p>
               </div>
 
@@ -1511,7 +1510,7 @@ export function CheckupStepper() {
                   )}
                 >
                   <GraduationCap className="size-4" aria-hidden="true" />
-                  {schoolMode ? 'Hide School / Camp / Coach Pass' : 'School / Camp / Coach Pass'}
+                  {schoolMode ? 'Hide School / Camp / Coach Note' : 'School / Camp / Coach Note'}
                 </button>
                 {schoolMode && (
                   <>
@@ -1522,7 +1521,7 @@ export function CheckupStepper() {
                       className="flex h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-semibold text-background"
                     >
                       <Printer className="size-3.5" aria-hidden="true" />
-                      Print School / Coach Card
+                      Print Coach Card
                     </button>
                   </>
                 )}
@@ -1542,7 +1541,7 @@ export function CheckupStepper() {
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25"
                 >
                   <Printer className="size-4 shrink-0" aria-hidden="true" />
-                  Print Clean Clinical Sheet
+                  Print for the Doctor
                 </motion.button>
                 <motion.button
                   type="button"
@@ -1551,7 +1550,7 @@ export function CheckupStepper() {
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-coral px-4 text-sm font-semibold text-coral-foreground shadow-lg shadow-coral/25"
                 >
                   <HeartHandshake className="size-4 shrink-0" aria-hidden="true" />
-                  Clinic Handoff Link
+                  Send to Clinic
                 </motion.button>
                 <motion.button
                   type="button"
@@ -1560,14 +1559,14 @@ export function CheckupStepper() {
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
                 >
                   {copied ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Share2 className="size-4 shrink-0" aria-hidden="true" />}
-                  <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Link / QR'}</span>
+                  <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Simple Summary'}</span>
                 </motion.button>
               </motion.div>
 
               {/* Secondary tools, tucked under the 3 primary actions */}
               <div className="flex w-full max-w-xl flex-col items-center gap-2">
                 <div className="h-px w-full bg-border" aria-hidden="true" />
-                <p className="text-[11px] font-semibold text-muted-foreground">More tools</p>
+                <p className="text-[11px] font-semibold text-muted-foreground">More options</p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
@@ -1575,7 +1574,7 @@ export function CheckupStepper() {
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
                   {copiedPortal ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                  <span aria-live="polite">{copiedPortal ? 'Copied for Portal!' : 'Copy for MyChart / Portal'}</span>
+                  <span aria-live="polite">{copiedPortal ? 'Copied for Portal!' : 'Copy for Patient Portal'}</span>
                 </button>
                 <button
                   type="button"
@@ -1583,7 +1582,7 @@ export function CheckupStepper() {
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
                   <Download className="size-3.5" aria-hidden="true" />
-                  Download Wallet Pass
+                  Save as Image
                 </button>
                 <button
                   type="button"
@@ -1591,7 +1590,7 @@ export function CheckupStepper() {
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
                   <Maximize2 className="size-3.5" aria-hidden="true" />
-                  Show to Doctor
+                  Full-Screen for Doctor
                 </button>
                 <button
                   type="button"
@@ -1599,7 +1598,7 @@ export function CheckupStepper() {
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
                   <ExternalLink className="size-3.5" aria-hidden="true" />
-                  Exam-Room EN | ES
+                  English | Spanish
                 </button>
                 <button
                   type="button"
@@ -1607,7 +1606,7 @@ export function CheckupStepper() {
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
                   <Camera className="size-3.5" aria-hidden="true" />
-                  Photo Vault
+                  Photo Locker
                 </button>
                 <button
                   type="button"
@@ -1619,7 +1618,7 @@ export function CheckupStepper() {
                   )}
                 >
                   {saved ? <Check className="size-3.5" aria-hidden="true" /> : <BookmarkPlus className="size-3.5" aria-hidden="true" />}
-                  {saved ? 'Saved in browser' : 'Save to browser'}
+                  {saved ? 'Saved' : 'Save to This Device'}
                 </button>
                 <button
                   type="button"
@@ -1635,7 +1634,7 @@ export function CheckupStepper() {
                   className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-xs font-semibold hover:bg-secondary"
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
-                  New Pass
+                  Start Over
                 </button>
                 </div>
               </div>
@@ -1650,7 +1649,7 @@ export function CheckupStepper() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">
-                Doctor View · {pass.passId}
+                Full-Screen View · {pass.passId}
               </p>
               <h2 id="doctor-card-title" className="text-2xl font-extrabold tracking-tight">
                 {pass.patientName || 'Patient'}
@@ -1679,7 +1678,7 @@ export function CheckupStepper() {
             )}
           >
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-widest opacity-80">Situation Urgency</p>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-widest opacity-80">How Urgent</p>
               <p className="text-lg font-extrabold">{getUrgencyMeta(pass.severity, pass.redFlags).label}</p>
             </div>
             <p className="max-w-[210px] text-xs font-semibold leading-snug sm:text-right">
@@ -1688,102 +1687,11 @@ export function CheckupStepper() {
           </div>
 
           <p className="mt-3 text-center text-[11px] font-semibold text-muted-foreground">
-            Use the EN | ES toggle inside the card to switch languages for the exam room. Plain English and Exam-Room split mode are on the card too.
+            Use the language switch on the card to show English or Spanish.
           </p>
           <div className="mt-4 flex flex-col items-center">
             <PassCard data={pass} showSbar notchClassName="bg-card" />
           </div>
-
-          {false && (
-          <dl className="mt-4 flex flex-col gap-3 text-sm">
-            <div className="rounded-2xl bg-background p-4">
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                All Presenting Concerns
-              </dt>
-              <dd className="mt-2 flex flex-wrap gap-1.5">
-                {getAllConcerns(pass).map((item) => (
-                  <span key={item} className="rounded-lg bg-primary/12 px-2.5 py-1 text-xs font-bold text-primary">
-                    {item}
-                  </span>
-                ))}
-              </dd>
-              {pass.description && (
-                <dd className="mt-2.5 text-pretty leading-relaxed text-foreground">{pass.description}</dd>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-background p-3.5">
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Duration &amp; Course
-                </dt>
-                <dd className="mt-1 font-bold">{pass.duration}</dd>
-                {pass.course && <dd className="text-xs font-semibold text-muted-foreground">{pass.course}</dd>}
-              </div>
-              <div className="rounded-2xl bg-background p-3.5">
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Temp / Meds
-                </dt>
-                <dd className="mt-1 font-bold">{pass.temperature || 'Temp not measured'}</dd>
-                <dd className="text-xs font-semibold text-muted-foreground">{pass.medsTried || 'No meds listed'}</dd>
-              </div>
-            </div>
-
-            {(pass.triggers || pass.relievers) && (
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-background p-3.5">
-                  <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                    Triggers / Worse
-                  </dt>
-                  <dd className="mt-1 font-semibold">{pass.triggers || 'None noted'}</dd>
-                </div>
-                <div className="rounded-2xl bg-background p-3.5">
-                  <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                    Helps / Better
-                  </dt>
-                  <dd className="mt-1 font-semibold">{pass.relievers || 'None noted'}</dd>
-                </div>
-              </div>
-            )}
-
-            <div
-              className={cn(
-                'rounded-2xl border p-3.5',
-                pass.allergies ? 'border-red-500/40 bg-red-50 text-red-950' : 'border-border bg-background',
-              )}
-            >
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-widest opacity-75">Known Allergies</dt>
-              <dd className="mt-0.5 font-extrabold">{pass.allergies || 'None reported'}</dd>
-            </div>
-
-            {pass.redFlags && pass.redFlags.length > 0 && (
-              <div className="rounded-2xl bg-secondary/50 p-3.5">
-                <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                  Associated Safety Flags Checked
-                </dt>
-                <dd className="mt-2 flex flex-wrap gap-1.5">
-                  {pass.redFlags.map((flag) => (
-                    <span key={flag} className="rounded-md bg-card px-2 py-0.5 text-xs font-bold ring-1 ring-border">
-                      ✓ {flag}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            )}
-
-            <div className="rounded-2xl bg-coral/15 p-4 ring-1 ring-coral/35">
-              <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-coral">
-                Priority Question {pass.visitGoal ? `· Goal: ${pass.visitGoal}` : ''}
-              </dt>
-              <dd className="mt-1 text-base font-extrabold leading-snug text-foreground">“{pass.question}”</dd>
-              {pass.extraQuestion && (
-                <dd className="mt-1.5 text-xs font-semibold text-foreground/85">
-                  Also ask: “{pass.extraQuestion}”
-                </dd>
-              )}
-            </div>
-          </dl>
-          )}
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button
@@ -1792,7 +1700,7 @@ export function CheckupStepper() {
               className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
             >
               <Printer className="size-4" aria-hidden="true" />
-              Print Clean Sheet
+              Print Sheet
             </button>
             {shareUrl && (
               <a
@@ -1802,7 +1710,7 @@ export function CheckupStepper() {
                 className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full border-2 border-border bg-background px-4 text-sm font-semibold"
               >
                 <ExternalLink className="size-4" aria-hidden="true" />
-                Open Summary Page
+                Open Simple Summary
               </a>
             )}
           </div>
@@ -1815,7 +1723,7 @@ export function CheckupStepper() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">
-                Exam-Room Mode · English | Español
+                English | Spanish
               </p>
               <h2 id="exam-room-title" className="text-2xl font-extrabold tracking-tight">
                 Show both languages side by side
@@ -1851,9 +1759,9 @@ export function CheckupStepper() {
         <Modal open={shareOpen} onClose={() => setShareOpen(false)} labelledBy="share-modal-title">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-coral">Shareable Report</p>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-coral">Simple Summary</p>
               <h2 id="share-modal-title" className="text-2xl font-extrabold tracking-tight">
-                Share Pass Link / QR
+                Share Simple Summary
               </h2>
             </div>
             <button

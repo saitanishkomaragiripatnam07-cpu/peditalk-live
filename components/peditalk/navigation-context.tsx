@@ -15,11 +15,11 @@ export type ViewId = 'home' | 'pass' | 'vault' | 'learn' | 'care' | 'wallet'
 
 export const viewLabels: Record<ViewId, string> = {
   home: 'Home',
-  pass: 'Checkup Pass',
-  vault: 'Photo Vault',
-  learn: 'Body & Decoder',
-  care: 'Vitals & Care',
-  wallet: 'Wallet',
+  pass: 'Visit Notes',
+  vault: 'Photo Locker',
+  learn: 'Learn',
+  care: 'Care Now',
+  wallet: 'My Passes',
 }
 
 export type PassImport = {

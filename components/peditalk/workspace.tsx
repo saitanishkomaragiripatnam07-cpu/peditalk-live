@@ -23,6 +23,9 @@ import { ScrollProgress } from './scroll-progress'
 import { SiteFooter } from './site-footer'
 import { VitalsCard } from './vitals-card'
 import { TourOverlay } from './tour-overlay'
+import { ClinicalHeader } from './clinical-header'
+import { GuideBuddy } from './guide-buddy'
+import { useV3Settings } from '@/lib/v3-settings'
 import { useLang, b } from '@/lib/i18n'
 import { completeOAuthCallback } from '@/lib/session'
 import { X } from 'lucide-react'
@@ -259,9 +262,17 @@ function HomeView() {
 function PassView() {
   const { lang } = useLang()
   const { navigate } = useAppNav()
+  const { settings } = useV3Settings()
+  const simple = settings.mode === 'simple'
   return (
     <section className="min-h-[72vh] px-4 pb-16 pt-4 sm:px-5 lg:pt-8">
-      <SectionHeading title={b(lang, 'Build Your Detailed Checkup Pass', 'Crea tu pase detallado de consulta')} />
+      <SectionHeading
+        title={
+          simple
+            ? b(lang, 'Build your visit notes', 'Crea tus notas de visita')
+            : b(lang, 'Build Your Detailed Checkup Pass', 'Crea tu pase detallado de consulta')
+        }
+      />
       <Reveal className="mx-auto mb-6 flex w-full max-w-xl flex-col items-center gap-2.5 rounded-[1.75rem] border border-border bg-card/70 px-5 py-4 text-center">
         <p className="text-sm font-semibold">
           {b(lang, 'Have a photo of a rash, throat, or injury?', '¿Tienes una foto de un sarpullido, la garganta o una lesión?')}
@@ -407,6 +418,7 @@ function WorkspaceInner() {
     <div id="top" className="min-h-screen pb-20 lg:pb-0">
       <ScrollProgress />
       <SiteHeader />
+      <ClinicalHeader />
       {authError && (
         <div role="alert" className="mx-auto mt-3 flex max-w-3xl items-start justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-xs font-bold text-red-900 ring-1 ring-red-500/30">
           <span>{authError}</span>
@@ -419,28 +431,40 @@ function WorkspaceInner() {
         animate={{ opacity: fading ? 0.45 : 1 }}
         transition={{ duration: reduce ? 0 : TRANSITION_MS / 1000, ease: 'easeOut' }}
       >
-        {/* Views stay mounted so drafts, pinned questions, and imports persist across tabs */}
-        <div hidden={view !== 'home'} data-active={view === 'home' ? 'true' : 'false'} className={view === 'home' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
-          <HomeView />
-        </div>
-        <div hidden={view !== 'pass'} data-active={view === 'pass' ? 'true' : 'false'} className={view === 'pass' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
-          <PassView />
-        </div>
-        <div hidden={view !== 'vault'} data-active={view === 'vault' ? 'true' : 'false'} className={view === 'vault' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
-          <PhotoVaultView />
-        </div>
-        <div hidden={view !== 'learn'} data-active={view === 'learn' ? 'true' : 'false'} className={view === 'learn' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
-          <LearnView />
-        </div>
-        <div hidden={view !== 'care'} data-active={view === 'care' ? 'true' : 'false'} className={view === 'care' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
-          <CareView />
-        </div>
-        <div hidden={view !== 'wallet'} data-active={view === 'wallet' ? 'true' : 'false'} className={view === 'wallet' ? 'transition-all duration-200 ease-out opacity-100 translate-y-0' : 'transition-all duration-200 ease-out opacity-0 translate-y-1 pointer-events-none'}>
-          <WalletView />
+        {/* Views stay mounted so drafts, pinned questions, and imports persist across tabs.
+            Inactive views are taken out of flow (absolute) so they can fade/slide without hidden. */}
+        <div className="relative">
+          {(
+            [
+              { id: 'home', node: <HomeView /> },
+              { id: 'pass', node: <PassView /> },
+              { id: 'vault', node: <PhotoVaultView /> },
+              { id: 'learn', node: <LearnView /> },
+              { id: 'care', node: <CareView /> },
+              { id: 'wallet', node: <WalletView /> },
+            ] as const
+          ).map(({ id, node }) => {
+            const active = view === id
+            return (
+              <div
+                key={id}
+                aria-hidden={!active}
+                data-active={active ? 'true' : 'false'}
+                className={
+                  active
+                    ? 'relative opacity-100 translate-y-0 transition-all duration-300 ease-out'
+                    : 'pointer-events-none invisible absolute inset-0 opacity-0 translate-y-1 transition-all duration-300 ease-out'
+                }
+              >
+                {node}
+              </div>
+            )
+          })}
         </div>
       </motion.main>
       <SiteFooter />
       <TourOverlay />
+      <GuideBuddy />
     </div>
   )
 }

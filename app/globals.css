@@ -39,27 +39,27 @@
 
 :root {
   color-scheme: light;
-  --background: #faf8f5;
-  --foreground: #111827;
-  --card: #ffffff;
-  --card-foreground: #111827;
-  --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #059669;
-  --primary-foreground: #faf8f5;
-  --secondary: #efebe4;
-  --secondary-foreground: #111827;
-  --muted: #efebe4;
-  --muted-foreground: #5b6170;
-  --accent: #f97316;
-  --accent-foreground: #111827;
-  --coral: #f97316;
-  --coral-foreground: #111827;
-  --destructive: #dc2626;
-  --border: #e7e1d8;
-  --input: #e7e1d8;
-  --ring: #059669;
-  --radius: 1rem;
+  --background: #fbf8f2;
+  --foreground: #26332f;
+  --card: #fffdf9;
+  --card-foreground: #26332f;
+  --popover: #fffdf9;
+  --popover-foreground: #26332f;
+  --primary: #2f7d6e;
+  --primary-foreground: #fffdf9;
+  --secondary: #edf3ef;
+  --secondary-foreground: #26332f;
+  --muted: #f1ece2;
+  --muted-foreground: #5c6b66;
+  --accent: #e08a6f;
+  --accent-foreground: #26332f;
+  --coral: #d97757;
+  --coral-foreground: #fffdf9;
+  --destructive: #c94f3d;
+  --border: #e7e0d3;
+  --input: #e7e0d3;
+  --ring: #2f7d6e;
+  --radius: 1.25rem;
 }
 
 @layer base {
@@ -69,9 +69,33 @@
   body {
     @apply bg-background text-foreground;
     -webkit-tap-highlight-color: transparent;
+    background-image: radial-gradient(circle at 12% 0%, rgba(47, 125, 110, 0.06), transparent 42%),
+      radial-gradient(circle at 100% 8%, rgba(224, 138, 111, 0.06), transparent 36%);
+    background-attachment: fixed;
   }
   html {
     scroll-behavior: smooth;
+  }
+}
+
+/* Gentle screen change between tabs: fade + small slide up. */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
