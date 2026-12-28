@@ -142,7 +142,6 @@
   }
 
   header.site-header,
-  .guide-buddy,
   .tour-overlay {
     display: none !important;
   }

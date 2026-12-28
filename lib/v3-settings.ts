@@ -7,7 +7,6 @@ export type ViewMode = 'simple' | 'clinician'
 export type V3Settings = {
   mode: ViewMode
   demoMode: boolean
-  guideBuddy: boolean
   specialtyId: string
 }
 
@@ -16,7 +15,6 @@ const KEY = 'peditalk:v3-settings'
 const DEFAULTS: V3Settings = {
   mode: 'simple',
   demoMode: false,
-  guideBuddy: false,
   specialtyId: '',
 }
 
@@ -29,7 +27,6 @@ function parse(raw: unknown): V3Settings {
   return {
     mode: value.mode === 'clinician' ? 'clinician' : 'simple',
     demoMode: value.demoMode === true,
-    guideBuddy: value.guideBuddy === true,
     specialtyId: typeof value.specialtyId === 'string' ? value.specialtyId.slice(0, 80) : '',
   }
 }
