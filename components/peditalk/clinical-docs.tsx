@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, Check, Copy, Siren } from 'lucide-react'
 import {
   buildFollowUpChecklist,
+  buildFullIntakeText,
   buildSbar,
   buildSoap,
   buildTrajectory,
@@ -11,6 +12,7 @@ import {
   type TriageResult,
 } from '@/lib/clinical'
 import type { PassData } from '@/lib/pass-types'
+import { SparklineChart } from './trajectory-sparkline'
 import { cn } from '@/lib/utils'
 
 const SECTION_LABEL =
@@ -132,7 +134,12 @@ export function SbarSoapBlocks({ data, className }: { data: PassData; className?
   ]
 
   return (
-    <div className={cn('grid w-full gap-4 md:grid-cols-2', className)}>
+    <div className={cn('flex w-full flex-col gap-2.5', className)}>
+      <div className="no-print flex items-center justify-between gap-2">
+        <p className={SECTION_LABEL}>EHR-ready documentation · SBAR + SOAP</p>
+        <CopyButton text={buildFullIntakeText(data)} label="Copy Full Intake" copiedLabel="Full intake copied" />
+      </div>
+      <div className="grid w-full gap-4 md:grid-cols-2">
       <section className="print-avoid-break overflow-hidden rounded-md border border-border bg-white">
         <div className="flex items-center justify-between gap-2 border-b border-border bg-[#F8FAFC] px-4 py-2.5">
           <div>
@@ -178,6 +185,7 @@ export function SbarSoapBlocks({ data, className }: { data: PassData; className?
           ))}
         </dl>
       </section>
+      </div>
     </div>
   )
 }
@@ -300,6 +308,12 @@ export function TrajectoryTimeline({
           </dd>
         </div>
       </dl>
+      <div className="border-b border-border px-4 py-3">
+        <p className={SECTION_LABEL}>Severity over time · onset to current</p>
+        <div className="mt-1.5">
+          <SparklineChart data={data} trend={trend} />
+        </div>
+      </div>
       <ol className="flex flex-col divide-y divide-border">
         {milestones.map((item, index) => {
           const active = activeStep === index

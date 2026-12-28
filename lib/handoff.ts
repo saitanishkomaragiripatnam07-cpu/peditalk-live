@@ -350,6 +350,14 @@ export const HANDOFF_COPY = {
     disclaimer: HANDOFF_DISCLAIMER,
     none: 'Not provided',
     generated: 'Generated',
+    redFlagsAtHome: 'Red flags to watch at home',
+    redFlagInstruction:
+      'Go to the ER or call 911 now for trouble breathing, blue lips, a seizure, fainting, or a child who is hard to wake.',
+    parentSummary: 'Parent summary · plain English',
+    parentIntro: 'Calm, plain-English handoff for the family',
+    copyFull: 'Copy Full Intake',
+    copiedFull: 'Full intake copied',
+    readiness: 'Visit readiness',
   },
   es: {
     title: 'Resumen de entrega para la clínica',
@@ -385,6 +393,14 @@ export const HANDOFF_COPY = {
     disclaimer: HANDOFF_DISCLAIMER,
     none: 'No proporcionado',
     generated: 'Generado',
+    redFlagsAtHome: 'Señales de riesgo a vigilar en casa',
+    redFlagInstruction:
+      'Vaya a urgencias o llame al 911 ahora si hay dificultad para respirar, labios azules, convulsión, desmayo o el niño es difícil de despertar.',
+    parentSummary: 'Resumen para padres · lenguaje claro',
+    parentIntro: 'Entrega clara para la familia',
+    copyFull: 'Copiar registro completo',
+    copiedFull: 'Registro completo copiado',
+    readiness: 'Preparación de la visita',
   },
 } as const
 

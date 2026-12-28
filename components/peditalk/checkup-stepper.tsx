@@ -41,7 +41,7 @@ import { concerns, durations, questions } from '@/lib/peditalk-data'
 import { useSavedPasses } from '@/lib/saved-passes'
 import { useProfile } from '@/lib/session'
 import { downloadPassPng, passToPortalText, passToText } from '@/lib/pass-export'
-import { evaluateTriage, getDosingReferences, parseWeight } from '@/lib/clinical'
+import { evaluateTriage, getDosingReferences, parseWeight, type ReadinessItemId } from '@/lib/clinical'
 import type { FamilyProfile } from '@/lib/family-profiles'
 import { usePinnedQuestions } from '@/lib/pinned-questions'
 import { useAppNav } from './navigation-context'
@@ -49,10 +49,15 @@ import { FamilyProfileBar } from './family-profile-bar'
 import { PassCard, type PassData, type Relationship } from './pass-card'
 import { HandoffSharePanel } from './handoff-share-panel'
 import { SchoolPassCard } from './school-pass-card'
-import { makeSamplePass } from '@/lib/sample-pass'
 import { usePrintPass } from './print-provider'
 import { Modal } from './modal'
 import { ErTriageBanner, FollowUpChecklist, SbarSoapBlocks, TrajectoryTimeline } from './clinical-docs'
+import { DosingReferenceCard } from './dosing-reference-card'
+import { ModeToggle, type CareMode } from './mode-toggle'
+import { ReadinessMeter } from './readiness-meter'
+import { ScenarioSwitcher } from './scenario-switcher'
+import { SchoolReturnTemplate } from './school-return-template'
+import { SCENARIOS, makeScenarioPass } from '@/lib/scenarios'
 import { cn } from '@/lib/utils'
 
 const spring = { duration: 0.18, ease: 'easeOut' } as const
@@ -118,6 +123,8 @@ export function CheckupStepper() {
   const [schoolMode, setSchoolMode] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
   const [examOpen, setExamOpen] = useState(false)
+  const [careMode, setCareMode] = useState<CareMode>('parent')
+  const [activeScenario, setActiveScenario] = useState(SCENARIOS[0].id)
 
   useEffect(() => {
     if (!profile) return
@@ -155,6 +162,8 @@ export function CheckupStepper() {
       setExtraQuestion(p.extraQuestion || '')
       setVitalsNote(p.vitals || '')
       setDraftPassId(p.passId)
+      const matchedScenario = SCENARIOS.find((item) => item.pass.passId === p.passId)
+      if (matchedScenario) setActiveScenario(matchedScenario.id)
       setFollowUpOf(imp.sourcePassId || null)
       setPass(null)
       setError(null)
@@ -223,6 +232,32 @@ export function CheckupStepper() {
     setError(null)
     setDirection(nextStep > step ? 1 : -1)
     setStep(nextStep)
+  }
+
+  const currentScenarioId =
+    SCENARIOS.find((item) => item.pass.passId === (pass?.passId ?? draftPassId))?.id ?? activeScenario
+
+  const loadScenario = (id: string) => {
+    setActiveScenario(id)
+    importToPass({ fullPass: makeScenarioPass(id), step: 3 })
+  }
+
+  const readinessDraft = {
+    vitals: vitalsNote || temperature,
+    duration: selectedDuration?.label ?? '',
+    medsTried,
+    allergies,
+    question,
+  }
+
+  const jumpToReadiness = (id: ReadinessItemId) => {
+    if (pass) {
+      setDraftPassId(pass.passId)
+      setPass(null)
+    }
+    if (id === 'allergies') goTo(0)
+    else if (id === 'question') goTo(3)
+    else goTo(2)
   }
 
   const toggleCategory = (id: string) => {
@@ -502,20 +537,16 @@ export function CheckupStepper() {
       <div className="relative px-5 pb-7 pt-6 sm:px-8 sm:pb-9 sm:pt-8">
         {!done && (
           <>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => importToPass({ fullPass: makeSamplePass(), step: 3 })}
-              className="flex h-9 items-center gap-1.5 rounded-full border-2 border-dashed border-primary/45 bg-primary/5 px-3.5 text-xs font-bold text-primary transition-colors hover:bg-primary/10"
-            >
-              Try sample (Maya Patel)
-            </button>
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              Private · Saved on this device
-            </span>
+          <div className="mb-4 flex flex-col gap-2.5">
+            <ScenarioSwitcher compact activeId={currentScenarioId} onSelect={(scenario) => loadScenario(scenario.id)} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                Private · Saved on this device
+              </span>
+            </div>
           </div>
           <FamilyProfileBar
-            className="mb-5"
+            className="mb-4"
             current={{
               name: patientName,
               age,
@@ -525,6 +556,7 @@ export function CheckupStepper() {
             }}
             onApply={applyProfile}
           />
+          <ReadinessMeter data={readinessDraft} onJump={jumpToReadiness} className="mb-5" />
           </>
         )}
         {followUpOf && !done && (
@@ -1490,6 +1522,11 @@ export function CheckupStepper() {
                 </p>
               </div>
 
+              <div className="flex w-full max-w-3xl flex-col gap-3">
+                <ModeToggle mode={careMode} onChange={setCareMode} className="self-center" />
+                <ReadinessMeter data={pass} onJump={jumpToReadiness} />
+              </div>
+
               <div className="flex w-full max-w-3xl justify-center">
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
@@ -1497,7 +1534,12 @@ export function CheckupStepper() {
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="w-full"
                 >
-                  <PassCard data={pass} showSbar careAction notchClassName="bg-card" />
+                  <PassCard
+                    data={pass}
+                    showSbar={careMode === 'clinician'}
+                    careAction
+                    notchClassName="bg-card"
+                  />
                 </motion.div>
               </div>
 
@@ -1506,10 +1548,12 @@ export function CheckupStepper() {
                 <ErTriageBanner triage={triage} />
               </div>
 
-              {/* SBAR / SOAP documentation with one-click copy */}
-              <div className="w-full max-w-3xl">
-                <SbarSoapBlocks data={pass} />
-              </div>
+              {/* Clinician view: dense SBAR / SOAP documentation with one-click copy */}
+              {careMode === 'clinician' && (
+                <div className="w-full max-w-3xl">
+                  <SbarSoapBlocks data={pass} />
+                </div>
+              )}
 
               {/* Interactive symptom trajectory timeline */}
               <TrajectoryTimeline
@@ -1538,6 +1582,12 @@ export function CheckupStepper() {
 
               {/* Follow-up and care checklist */}
               <FollowUpChecklist data={pass} storageKey={pass.passId} className="w-full max-w-3xl" />
+
+              {/* Weight-based dosing reference + last-dose timer log */}
+              <DosingReferenceCard data={pass} className="w-full max-w-3xl" />
+
+              {/* After-visit / school return draft */}
+              <SchoolReturnTemplate data={pass} className="w-full max-w-3xl" />
 
               {/* School / Camp / Coach Pass toggle */}
               <div className="flex w-full max-w-xl flex-col items-center gap-3 rounded-md border border-border bg-secondary/30 p-4">

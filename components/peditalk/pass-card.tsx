@@ -6,7 +6,7 @@ import { AlertTriangle, BookOpen, Columns2, Pill, ShieldAlert, Siren, Thermomete
 import { LogoMark } from './logo'
 import { getAllConcerns, hasHighRiskFlag, type PassData } from '@/lib/pass-types'
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
-import { buildSbar } from '@/lib/clinical'
+import { buildSbar, buildSoap, buildTrajectory } from '@/lib/clinical'
 import {
   UI,
   buildSpanishSbar,
@@ -16,6 +16,7 @@ import {
   type Language,
 } from '@/lib/spanish'
 import { UrgentCareCard } from './urgent-care-card'
+import { SparklineChart } from './trajectory-sparkline'
 import { cn } from '@/lib/utils'
 
 export type Relationship = 'Self / Teen' | 'Child' | 'Family Member'
@@ -27,7 +28,7 @@ function PlainEnglishPanel({ data, es }: { data: PassData; es: boolean }) {
   const tempValue = tempMatch ? Number(tempMatch[1]) : null
   const isFever = tempValue !== null && tempValue >= 100.4
   return (
-    <div className="flex flex-col gap-2 border border-border bg-[#F8FAFC] p-3.5 text-left text-foreground">
+    <div className="flex flex-col gap-2 text-left text-foreground">
       <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
         <BookOpen className="size-3.5" aria-hidden="true" />
         {es ? 'Qué significa este pase en lenguaje claro' : 'What this pass means in plain English'}
@@ -50,7 +51,7 @@ function PlainEnglishPanel({ data, es }: { data: PassData; es: boolean }) {
           {isFever && (es ? ' Esta lectura está en rango de fiebre.' : ' This reading is in the fever range.')}
         </p>
       )}
-      <div className="border border-border bg-white p-2.5">
+      <div className="border-t border-[#F1F5F9] pt-2">
         <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
           {es ? 'Preguntas para hacer' : 'Questions to ask'}
         </p>
@@ -91,25 +92,18 @@ function ExamSplit({ data }: { data: PassData }) {
     return es ? 'Guion SBAR de 30 segundos' : '30-second SBAR script'
   }
   return (
-    <div className="w-full max-w-3xl border border-border bg-white p-3.5">
-      <p className="mb-2 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
+    <div className="w-full max-w-3xl rounded-md border border-border bg-white p-5">
+      <p className="mb-3 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
         Exam-Room Mode · English | Español
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2 sm:divide-x sm:divide-[#F1F5F9]">
         {cols.map(({ lang, label, sbar }) => {
           const es = lang === 'es'
           const tr = (value: string) => (es ? translateKnown(value) : value)
           const tt = (value?: string) => (es ? translateText(value) : value ?? '')
           return (
-            <div
-              key={lang}
-              lang={lang}
-              className={cn(
-                'flex flex-col gap-2 border p-3 text-left',
-                es ? 'border-primary/40 bg-[#F0FDFA]' : 'border-border bg-[#F8FAFC]',
-              )}
-            >
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+            <div key={lang} lang={lang} className={cn('flex flex-col gap-2 text-left', es ? 'sm:pl-5' : 'sm:pr-5')}>
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">{label}</p>
               <div>
                 <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                   {rowLabel(lang, 'concerns')}
@@ -133,13 +127,13 @@ function ExamSplit({ data }: { data: PassData }) {
                   {data.course ? ` · ${tr(data.course)}` : ''}
                 </p>
               </div>
-              <div className="border border-border bg-white p-2">
+              <div className="border-t border-[#F1F5F9] pt-1.5">
                 <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-primary">
                   {rowLabel(lang, 'question')}
                 </p>
                 <p className="mt-0.5 text-xs font-extrabold leading-snug">{tt(data.question)}</p>
               </div>
-              <div>
+              <div className="border-t border-[#F1F5F9] pt-1.5">
                 <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                   {rowLabel(lang, 'sbar')}
                 </p>
@@ -163,6 +157,7 @@ export function PassCard({
   className,
   notchClassName = 'bg-background',
   showSbar = false,
+  showClinical = false,
   careAction = false,
   initialExamMode = false,
   compact = false,
@@ -171,6 +166,8 @@ export function PassCard({
   className?: string
   notchClassName?: string
   showSbar?: boolean
+  /** Compact live preview: sparkline + SBAR/SOAP summary. */
+  showClinical?: boolean
   careAction?: boolean
   initialExamMode?: boolean
   compact?: boolean
@@ -190,6 +187,10 @@ export function PassCard({
   const stamp = [data.date, data.time].filter(Boolean).join(' · ')
   const hasPatient = Boolean(data.patientName || data.age || data.weight || data.relationship)
   const hasSafetyStrip = Boolean(data.allergies || data.temperature || data.medsTried || data.redFlags?.length)
+  const vitalsParts = (data.vitals ?? '')
+    .split('·')
+    .map((part) => part.trim())
+    .filter(Boolean)
 
   const es = lang === 'es'
   const ui = UI[lang]
@@ -201,7 +202,9 @@ export function PassCard({
     if (careAction && urgency.level === 'High') setCareOpen(true)
   }, [careAction, urgency.level])
 
-  const sbar = showSbar ? (es ? buildSpanishSbar(data) : buildSbar(data)) : null
+  const trajectory = buildTrajectory(data)
+  const sbar = showSbar || showClinical ? (es ? buildSpanishSbar(data) : buildSbar(data)) : null
+  const soap = showClinical ? buildSoap(data) : null
   const sbarRows = sbar
     ? [
         { key: 'S', label: ui.situation, value: sbar.situation },
@@ -210,19 +213,29 @@ export function PassCard({
         { key: 'R', label: ui.request, value: sbar.request },
       ]
     : []
+  const soapRows = soap
+    ? [
+        { key: 'S', value: soap.subjective },
+        { key: 'O', value: soap.objective },
+        { key: 'A', value: soap.assessment },
+        { key: 'P', value: soap.plan },
+      ]
+    : []
 
+  const pad = compact ? 'px-4 py-3' : 'px-5 py-4'
+  const divider = 'border-t border-[#F1F5F9]'
   const triageTone =
     urgency.level === 'High'
-      ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B]'
+      ? 'bg-[#FEF2F2] text-[#991B1B]'
       : urgency.level === 'Moderate'
-        ? 'border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]'
-        : 'border-[#99F6E4] bg-[#F0FDFA] text-[#115E59]'
+        ? 'bg-[#FFFBEB] text-[#92400E]'
+        : 'bg-[#F0FDFA] text-[#115E59]'
 
   return (
     <div className={cn('flex w-full flex-col items-center gap-3', examMode ? 'max-w-3xl' : 'max-w-sm', className)}>
       <div className="relative flex w-full max-w-sm flex-col overflow-hidden rounded-md border border-border bg-white">
         {/* Top Triage Bar */}
-        <div className={cn('flex items-center justify-between gap-2 border-b font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]', compact ? 'px-3.5 py-1.5' : 'px-4 py-2', triageTone)}>
+        <div className={cn('flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em] transition-colors duration-200 ease-out', compact ? 'px-4 py-1.5' : 'px-5 py-2', triageTone)}>
           <span className="flex items-center gap-1.5">
             {urgency.level === 'High' && <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />}
             {urgencyLabel}
@@ -231,7 +244,7 @@ export function PassCard({
         </div>
 
         {/* Brand Header */}
-        <div className={cn('flex items-center justify-between gap-2 border-b border-border', compact ? 'px-3.5 py-2' : 'px-4 py-3')}>
+        <div className={cn('flex items-center justify-between gap-2', compact ? 'px-4 pt-3 pb-2.5' : 'px-5 pt-3.5 pb-3')}>
           <div className="flex items-center gap-2">
             <LogoMark className="size-7 rounded" />
             <span className="text-base font-extrabold tracking-tight text-foreground">{ui.brand}</span>
@@ -247,7 +260,7 @@ export function PassCard({
                 type="button"
                 onClick={() => setLang('en')}
                 aria-pressed={!es}
-                className={cn('px-2 py-1 leading-none', !es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                className={cn('px-2 py-1 leading-none transition-colors duration-150 ease-out', !es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
               >
                 EN
               </button>
@@ -255,7 +268,7 @@ export function PassCard({
                 type="button"
                 onClick={() => setLang('es')}
                 aria-pressed={es}
-                className={cn('border-l border-border px-2 py-1 leading-none', es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
+                className={cn('border-l border-border px-2 py-1 leading-none transition-colors duration-150 ease-out', es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
               >
                 ES
               </button>
@@ -263,19 +276,19 @@ export function PassCard({
           </div>
         </div>
         {es && (
-          <p className="border-b border-border bg-[#F8FAFC] px-4 py-1.5 text-[10px] font-semibold leading-snug text-muted-foreground">
+          <p className={cn(divider, 'px-4 py-1.5 text-[10px] font-semibold leading-snug text-muted-foreground')}>
             {ui.translatedNote}
           </p>
         )}
 
         {/* Plain English + Exam-Room toggles */}
-        <div className={cn('flex flex-wrap items-center gap-1.5 border-b border-border', compact ? 'px-3.5 py-1.5' : 'px-4 py-2.5')}>
+        <div className={cn(divider, 'flex flex-wrap items-center gap-1.5', compact ? 'px-4 py-2' : 'px-5 py-2.5')}>
           <button
             type="button"
             onClick={() => setPlain((value) => !value)}
             aria-pressed={plain}
             className={cn(
-              'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold',
+              'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold transition-colors duration-150 ease-out',
               plain ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-white text-muted-foreground hover:text-foreground',
             )}
           >
@@ -287,7 +300,7 @@ export function PassCard({
             onClick={() => setExamMode((value) => !value)}
             aria-pressed={examMode}
             className={cn(
-              'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold',
+              'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold transition-colors duration-150 ease-out',
               examMode ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-white text-muted-foreground hover:text-foreground',
             )}
           >
@@ -298,8 +311,8 @@ export function PassCard({
 
         {/* Patient Identity */}
         {hasPatient && (
-          <div className={cn('flex items-center gap-2.5 border-b border-border bg-[#F8FAFC]', compact ? 'px-3.5 py-1.5' : 'px-4 py-2.5')}>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded bg-white text-primary ring-1 ring-border">
+          <div className={cn(divider, 'flex items-center gap-2.5', compact ? 'px-4 py-2.5' : 'px-5 py-3')}>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded bg-[#F8FAFC] text-primary">
               <UserRound className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
@@ -316,7 +329,7 @@ export function PassCard({
         )}
 
         {/* Concerns */}
-        <div className={cn('flex flex-col gap-1.5', compact ? 'px-3.5 pt-2' : 'px-4 pt-3.5')}>
+        <div className={cn(divider, 'flex flex-col gap-1.5', pad)}>
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {allConcerns.length > 1 ? ui.concerns(allConcerns.length) : ui.primaryIssue}
           </p>
@@ -339,7 +352,7 @@ export function PassCard({
 
         {/* Narrative */}
         {displayDesc && (
-          <div className={compact ? 'px-3.5 pt-2' : 'px-4 pt-3'}>
+          <div className={cn(divider, pad)}>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.whatHappened}</p>
             <p className="mt-1 line-clamp-3 text-pretty text-xs font-medium leading-relaxed text-foreground">
               {tt(displayDesc)}
@@ -348,7 +361,7 @@ export function PassCard({
         )}
 
         {/* Duration & Course */}
-        <div className={cn('grid grid-cols-2 gap-3', compact ? 'px-3.5 pt-2' : 'px-4 pt-3')}>
+        <div className={cn(divider, 'grid grid-cols-2 gap-3', pad)}>
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.duration}</p>
             <p className="text-xs font-bold leading-snug text-foreground">{tr(data.duration)}</p>
@@ -361,9 +374,31 @@ export function PassCard({
           </div>
         </div>
 
+        {/* Vitals Strip */}
+        {vitalsParts.length > 0 && (
+          <div className={cn(divider, compact ? 'px-4 py-2.5' : 'px-5 py-3')}>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.vitals}</p>
+            <div
+              className={cn(
+                'mt-1.5 grid gap-1.5',
+                vitalsParts.length >= 3 ? 'grid-cols-3' : vitalsParts.length === 2 ? 'grid-cols-2' : 'grid-cols-1',
+              )}
+            >
+              {vitalsParts.slice(0, 6).map((part) => (
+                <span
+                  key={part}
+                  className="truncate font-mono text-[10.5px] font-bold tabular-nums text-[#0F172A] transition-colors duration-200 ease-out"
+                >
+                  {part}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Safety Strip */}
         {hasSafetyStrip && (
-          <div className={cn('flex flex-wrap gap-1.5 border border-border bg-[#F8FAFC] text-[10.5px] font-semibold leading-tight', compact ? 'mx-3.5 mt-2 p-2' : 'mx-4 mt-3 p-2.5')}>
+          <div className={cn(divider, 'flex flex-wrap gap-1.5 text-[10.5px] font-semibold leading-tight', compact ? 'px-4 py-2.5' : 'px-5 py-3')}>
             {data.allergies && (
               <span className="inline-flex items-center gap-1 rounded border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 font-bold text-[#991B1B]">
                 <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
@@ -371,13 +406,13 @@ export function PassCard({
               </span>
             )}
             {data.temperature && (
-              <span className="inline-flex items-center gap-1 rounded border border-border bg-white px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded bg-[#F8FAFC] px-2 py-0.5">
                 <Thermometer className="size-3 shrink-0" aria-hidden="true" />
                 {data.temperature}
               </span>
             )}
             {data.medsTried && (
-              <span className="inline-flex items-center gap-1 rounded border border-border bg-white px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded bg-[#F8FAFC] px-2 py-0.5">
                 <Pill className="size-3 shrink-0" aria-hidden="true" />
                 {ui.medsLogged}
               </span>
@@ -385,8 +420,8 @@ export function PassCard({
             {data.redFlags && data.redFlags.length > 0 && (
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded border px-2 py-0.5 font-bold',
-                  flagged ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B]' : 'border-border bg-white',
+                  'inline-flex items-center gap-1 rounded px-2 py-0.5 font-bold',
+                  flagged ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-[#F8FAFC] text-foreground',
                 )}
               >
                 {flagged && <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />}
@@ -396,12 +431,36 @@ export function PassCard({
           </div>
         )}
 
+        {/* Parent red-flag instructions (translated with EN | ES) */}
+        <div className={cn(divider, pad)}>
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#991B1B]">
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+            {ui.redFlagsAtHome}
+          </p>
+          <p className="mt-1 text-[11px] font-semibold leading-relaxed text-[#0F172A]">{ui.redFlagInstruction}</p>
+          {data.redFlags && data.redFlags.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {data.redFlags.map((flag) => (
+                <span
+                  key={flag}
+                  className={cn(
+                    'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                    flagged ? 'bg-[#FEF2F2] text-[#991B1B]' : 'bg-[#F8FAFC] text-[#475569]',
+                  )}
+                >
+                  {tr(flag)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* Priority Question */}
-        <div className={cn('flex flex-col gap-1.5', compact ? 'px-3.5 pt-2' : 'px-4 pt-3.5')}>
+        <div className={cn(divider, 'flex flex-col gap-1', pad)}>
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {ui.priorityQuestion}
           </p>
-          <p className="rounded border border-[#99F6E4] bg-[#F0FDFA] px-3 py-2 text-sm font-bold leading-snug text-foreground">
+          <p className="border-l-2 border-[#0F766E] pl-2.5 text-sm font-bold leading-snug text-foreground">
             {tt(data.question)}
           </p>
           {data.visitGoal && (
@@ -410,35 +469,65 @@ export function PassCard({
         </div>
 
         {plain && (
-          <div className="px-4 pt-3">
+          <div className={cn(divider, pad)}>
             <PlainEnglishPanel data={data} es={es} />
           </div>
         )}
 
+        {/* Compact live clinical preview: sparkline + SBAR / SOAP */}
+        {showClinical && sbar && soap && (
+          <div className={cn(divider, 'flex flex-col gap-3', pad)}>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                {ui.trajectoryTitle}
+              </p>
+              <div className="mt-1">
+                <SparklineChart data={data} trend={trajectory.trend} compact />
+              </div>
+            </div>
+            <div className={cn(divider, 'pt-2.5')}>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                {ui.sbarLabel} <span className="font-semibold normal-case tracking-normal text-[#64748B]">· {urgencyLabel}</span>
+              </p>
+              <div className="mt-1 flex flex-col gap-0.5">
+                {sbarRows.map((row) => (
+                  <p key={row.key} className="truncate text-[10.5px] font-medium leading-snug text-foreground" title={row.value}>
+                    <span className="mr-1 font-mono font-extrabold text-primary">{row.key}:</span>
+                    {row.value}
+                  </p>
+                ))}
+              </div>
+            </div>
+            <div className={cn(divider, 'pt-2.5')}>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.soapLabel}</p>
+              <div className="mt-1 flex flex-col gap-0.5">
+                {soapRows.map((row) => (
+                  <p key={row.key} className="truncate text-[10.5px] font-medium leading-snug text-foreground" title={row.value}>
+                    <span className="mr-1 font-mono font-extrabold text-primary">{row.key}:</span>
+                    {row.value}
+                  </p>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* SBAR */}
-        {showSbar && sbar && (
-          <div className="mt-3.5 flex flex-col gap-1.5 px-4">
+        {showSbar && !showClinical && sbar && (
+          <div className={cn(divider, 'flex flex-col gap-1.5', pad)}>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.sbarTitle}</p>
-            <div className="flex flex-col gap-1 border border-border bg-[#F8FAFC] p-2.5">
+            <div className="flex flex-col divide-y divide-[#F1F5F9]">
               {sbarRows.map((row) => (
-                <p key={row.key} className="text-[10.5px] font-medium leading-snug text-foreground" title={row.label}>
-                  <span className="mr-1.5 inline-flex size-4 items-center justify-center rounded bg-primary align-middle font-mono text-[9px] font-extrabold text-primary-foreground">
+                <p key={row.key} className="flex items-start gap-2 py-1.5 text-[10.5px] font-medium leading-snug text-foreground" title={row.label}>
+                  <span className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded bg-primary font-mono text-[9px] font-extrabold text-primary-foreground">
                     {row.key}
                   </span>
-                  <span className="line-clamp-2 align-middle">{row.value}</span>
+                  <span>{row.value}</span>
                 </p>
               ))}
             </div>
-            {data.vitals && (
-              <p className="text-[10.5px] font-semibold leading-snug text-foreground">
-                <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-                  {`${ui.vitals}: `}
-                </span>
-                {tt(data.vitals)}
-              </p>
-            )}
             {data.pinnedQuestions && data.pinnedQuestions.length > 0 && (
-              <div className="flex flex-col gap-0.5 text-[10.5px] font-semibold leading-snug text-foreground">
+              <div className="flex flex-col gap-0.5 border-t border-[#F1F5F9] pt-1.5 text-[10.5px] font-semibold leading-snug text-foreground">
                 <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                   {ui.pinnedQuestions}
                 </span>
@@ -452,16 +541,16 @@ export function PassCard({
 
         {/* Care action */}
         {careAction && (
-          <div className="mt-3.5 flex flex-col gap-2 px-4">
+          <div className={cn(divider, 'flex flex-col gap-2', pad)}>
             <button
               type="button"
               onClick={() => setCareOpen((value) => !value)}
               aria-expanded={careOpen}
               className={cn(
-                'flex items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs font-bold',
+                'flex items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs font-bold transition-colors duration-150 ease-out',
                 urgency.level === 'High'
                   ? 'border-[#B91C1C] bg-[#B91C1C] text-white'
-                  : 'border-border bg-[#F8FAFC] text-foreground hover:border-primary',
+                  : 'border-border bg-white text-foreground hover:border-primary',
               )}
             >
               <span className="flex items-center gap-2">
@@ -474,13 +563,10 @@ export function PassCard({
         )}
 
         {/* QR */}
-        <div className={cn('flex items-center gap-3.5 border border-border bg-[#F8FAFC] text-foreground', compact ? 'mx-3.5 mb-3 mt-2 p-2' : 'm-4 mt-3.5 p-3')}>
+        <div className={cn(divider, 'flex items-center gap-3.5 text-foreground', compact ? 'px-4 py-3' : 'px-5 py-4')}>
           <div
             data-qr={data.passId}
-            className={cn(
-              'flex shrink-0 items-center justify-center bg-white ring-1 ring-border',
-              compact ? 'size-[68px]' : 'size-[84px]',
-            )}
+            className={cn('flex shrink-0 items-center justify-center rounded bg-[#F8FAFC]', compact ? 'size-[68px]' : 'size-[84px]')}
           >
             {shareUrl ? (
               <QRCodeSVG
@@ -492,7 +578,7 @@ export function PassCard({
                 title="QR code linking to standalone clinical summary page"
               />
             ) : (
-              <span className={compact ? 'size-[68px] bg-secondary' : 'size-[84px] bg-secondary'} aria-hidden="true" />
+              <span className={compact ? 'size-[68px]' : 'size-[84px]'} aria-hidden="true" />
             )}
           </div>
           <div className="flex flex-col gap-0.5">

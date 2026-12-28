@@ -1,6 +1,6 @@
 import type { PassData } from './pass-types'
 import { getAllConcerns, hasHighRiskFlag } from './pass-types'
-import { ageBands, guideTopics, type AgeBand } from './peditalk-data'
+import { ageBands, concerns, guideTopics, type AgeBand } from './peditalk-data'
 import { getUrgencyMeta } from './share-link'
 
 export type WeightContext = {
@@ -627,4 +627,99 @@ export function buildFollowUpChecklist(data: PassData): FollowUpTask[] {
     },
   )
   return tasks
+}
+
+/** Evaluate triage from a completed PassData object (scenarios, saved passes, handoffs). */
+export function evaluateTriageForPass(data: PassData): TriageResult {
+  const labels = getAllConcerns(data)
+  const symptomIds = concerns
+    .filter((item) => labels.some((label) => label.toLowerCase() === item.label.toLowerCase()))
+    .map((item) => item.id)
+  const durationMap: Record<string, string> = {
+    'A day or two': 'days',
+    'About a week': 'week',
+    'A few weeks+': 'weeks',
+    'Comes and goes': 'onoff',
+  }
+  return evaluateTriage({
+    symptomIds,
+    customSymptoms: data.customSymptoms,
+    concernLabels: labels,
+    description: data.description,
+    durationId: durationMap[data.duration] ?? '',
+    course: data.course,
+    redFlags: data.redFlags,
+    temperature: data.temperature,
+    age: data.age,
+  })
+}
+
+/** Complete EHR-ready plain-text intake: demographics + SBAR + SOAP. */
+export function buildFullIntakeText(data: PassData): string {
+  const sbar = buildSbar(data)
+  const soap = buildSoap(data)
+  const concernsList = getAllConcerns(data)
+  return [
+    `PediTalk Full Clinical Intake — ${data.patientName || 'Patient'} · ${data.passId}`,
+    `Patient: ${data.patientName || 'Patient'}${data.age ? ` · Age ${data.age}` : ''}${data.weight ? ` · ${data.weight}` : ''}`,
+    `Submitted by: ${data.relationship || 'Self / Teen'}`,
+    `Presenting concerns: ${concernsList.join(', ') || 'Checkup concern'}`,
+    `Duration: ${data.duration}${data.course ? ` · ${data.course}` : ''}`,
+    `Temperature: ${data.temperature || 'Not measured'}`,
+    `Vitals: ${data.vitals || 'Not recorded'}`,
+    `Allergies: ${data.allergies || 'None reported'}`,
+    `Meds / home care tried: ${data.medsTried || 'None reported'}`,
+    `Safety flags: ${data.redFlags?.length ? data.redFlags.join(', ') : 'None checked'}`,
+    `Priority question: ${data.question}`,
+    data.extraQuestion ? `Additional question: ${data.extraQuestion}` : null,
+    '',
+    sbar.full,
+    '',
+    soap.full,
+    '',
+    'Educational summary only — not medical advice. In an emergency, call 911.',
+  ]
+    .filter((line): line is string => line !== null)
+    .join('\n')
+}
+
+/** Ready-to-print after-visit / school-return draft for the family and clinic. */
+export function buildSchoolReturnTemplate(data: PassData): string {
+  const concernsList = getAllConcerns(data)
+  const visitDate = data.date || '______________________'
+  const patient = data.patientName || '______________________'
+  const weight = data.weight || '______'
+  return [
+    'AFTER-VISIT / SCHOOL RETURN TEMPLATE',
+    `Visit date: ${visitDate}`,
+    `Patient: ${patient}${data.age ? ` · Age ${data.age}` : ''} · Weight: ${weight}`,
+    'Seen at: ______________________________   Provider: ______________________________',
+    `Reason for visit: ${concernsList.join(', ') || '______________________________'}`,
+    'Return to school/work: ______________________',
+    'Return guidance: typically 24 hours fever-free without fever-reducing medicine and able to take part in class.',
+    'Activity restrictions: No PE/sports until cleared · No lifting over ______ lb · Other: ______________',
+    `Medications / home care: ${data.medsTried || 'Follow the clinician’s written instructions.'}`,
+    'Follow-up appointment: ______________________   Clinic phone: ______________________',
+    'Provider signature: ______________________________   Date: ______________',
+    'Parent/clinic draft only — the treating clinician must complete and sign this form.',
+  ].join('\n')
+}
+
+export type ReadinessItemId = 'vitals' | 'onset' | 'meds' | 'allergies' | 'question'
+
+export type ReadinessItem = {
+  id: ReadinessItemId
+  label: string
+  complete: boolean
+}
+
+/** Intake completeness items used by the visit readiness meter. */
+export function getIntakeReadiness(data: Partial<PassData>): ReadinessItem[] {
+  return [
+    { id: 'vitals', label: 'Vitals', complete: Boolean(data.vitals?.trim() || data.temperature?.trim()) },
+    { id: 'onset', label: 'Onset', complete: Boolean(data.duration?.trim()) },
+    { id: 'meds', label: 'Meds', complete: Boolean(data.medsTried?.trim()) },
+    { id: 'allergies', label: 'Allergies', complete: Boolean(data.allergies?.trim()) },
+    { id: 'question', label: 'Priority Question', complete: Boolean(data.question?.trim()) },
+  ]
 }

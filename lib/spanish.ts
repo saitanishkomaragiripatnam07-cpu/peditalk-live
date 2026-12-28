@@ -164,6 +164,12 @@ export const UI = {
     needCareNow: 'Need Care Now?',
     hideCare: 'Hide Care Options',
     translatedNote: 'Spanish translation for the exam room. In an emergency, call 911.',
+    redFlagsAtHome: 'Red flags to watch at home',
+    redFlagInstruction: 'Go to the ER or call 911 now for trouble breathing, blue lips, a seizure, fainting, or a child who is hard to wake.',
+    askDoctor: 'Questions to ask the doctor',
+    trajectoryTitle: 'Symptom timeline',
+    sbarLabel: 'SBAR note',
+    soapLabel: 'SOAP note',
   },
   es: {
     brand: 'Pase PediTalk',
@@ -193,6 +199,12 @@ export const UI = {
     needCareNow: '¿Necesita atención ahora?',
     hideCare: 'Ocultar opciones de atención',
     translatedNote: 'Traducción al español para el consultorio. En una emergencia, llame al 911.',
+    redFlagsAtHome: 'Señales de riesgo a vigilar en casa',
+    redFlagInstruction: 'Vaya a urgencias o llame al 911 ahora si hay dificultad para respirar, labios azules, convulsión, desmayo o el niño es difícil de despertar.',
+    askDoctor: 'Preguntas para el médico',
+    trajectoryTitle: 'Línea de tiempo de síntomas',
+    sbarLabel: 'Nota SBAR',
+    soapLabel: 'Nota SOAP',
   },
 } as const
 

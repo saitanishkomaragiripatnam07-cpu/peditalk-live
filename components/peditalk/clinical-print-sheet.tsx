@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { LogoMark } from './logo'
 import { getAllConcerns, hasHighRiskFlag, type PassData } from '@/lib/pass-types'
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
-import { buildSbar, buildSoap, buildTrajectory, buildFollowUpChecklist, getDosingReferences } from '@/lib/clinical'
+import { buildSbar, buildSoap, buildTrajectory, buildFollowUpChecklist, buildSchoolReturnTemplate, getDosingReferences } from '@/lib/clinical'
 
 const LABEL = 'font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#475569]'
 
@@ -20,7 +20,9 @@ export function ClinicalPrintSheet({ data }: { data: PassData }) {
   const soap = buildSoap(data)
   const trajectory = buildTrajectory(data)
   const followUp = buildFollowUpChecklist(data)
-  const dosingRef = getDosingReferences(data.weight).references[0]
+  const dosingRefs = getDosingReferences(data.weight).references
+  const dosingRef = dosingRefs[0]
+  const schoolTemplate = buildSchoolReturnTemplate(data)
   const followUpGroups = Array.from(new Set(followUp.map((item) => item.group)))
 
   return (
@@ -120,6 +122,13 @@ export function ClinicalPrintSheet({ data }: { data: PassData }) {
           <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">{data.medsTried || 'None reported'}</p>
         </div>
       </section>
+
+      {data.vitals && (
+        <section className="print-avoid-break mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2">
+          <p className={LABEL}>Vitals / Habits</p>
+          <p className="text-xs font-bold tabular-nums text-[#0F172A]">{data.vitals}</p>
+        </section>
+      )}
 
       {/* Presenting concerns + HPI */}
       <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white p-3">
@@ -289,6 +298,39 @@ export function ClinicalPrintSheet({ data }: { data: PassData }) {
           ))}
         </div>
       </section>
+
+      {/* After-visit / school return template */}
+      <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white p-3">
+        <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+          After-Visit / School Return Template
+        </p>
+        <pre className="mt-1.5 whitespace-pre-wrap font-sans text-[10px] leading-relaxed text-[#0F172A]">{schoolTemplate}</pre>
+      </section>
+
+      {/* Weight-based dosing references */}
+      {dosingRefs.length > 0 && (
+        <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+              Weight-Based Fever &amp; Medication Reference ({data.weight})
+            </p>
+            <p className="text-[8px] font-bold text-[#991B1B]">
+              Confirm dose with your pediatrician/pharmacist. Not a prescription.
+            </p>
+          </div>
+          <div className="mt-1.5 flex flex-col gap-1 text-[10px] leading-snug text-[#0F172A]">
+            {dosingRefs.map((ref) => (
+              <p key={ref.drug}>
+                <strong>{ref.drug}:</strong> {ref.doseRange}
+                {ref.volumeRange ? ` · ${ref.volumeRange}` : ''} · {ref.frequency} · {ref.maxDaily}
+              </p>
+            ))}
+          </div>
+          <p className="mt-1.5 border-t border-[#E2E8F0] pt-1 text-[10px] font-semibold text-[#0F172A]">
+            Last Ibuprofen: 4 hrs ago · Last Acetaminophen: 6 hrs ago
+          </p>
+        </section>
+      )}
 
       {/* Dosing + notes */}
       <section className="print-avoid-break mt-2.5 grid grid-cols-[1fr_1.85in] gap-2.5">

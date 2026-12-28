@@ -23,9 +23,13 @@ import {
   translateHandoffFreeText,
   type HandoffPayload,
 } from '@/lib/handoff'
-import { evaluateTriage } from '@/lib/clinical'
+import { buildFullIntakeText, evaluateTriage } from '@/lib/clinical'
 import { translateKnown, type Language } from '@/lib/spanish'
 import { ErTriageBanner, FollowUpChecklist, SbarSoapBlocks, TrajectoryTimeline } from './clinical-docs'
+import { DosingReferenceCard } from './dosing-reference-card'
+import { ModeToggle, type CareMode } from './mode-toggle'
+import { ReadinessMeter } from './readiness-meter'
+import { SchoolReturnTemplate } from './school-return-template'
 import { cn } from '@/lib/utils'
 
 type LoadState =
@@ -55,7 +59,9 @@ const SECTION_LABEL = 'font-mono text-[10px] font-bold uppercase tracking-[0.14e
 export function HandoffViewer({ code }: { code: string }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [lang, setLang] = useState<Language>('en')
+  const [mode, setMode] = useState<CareMode>('clinician')
   const [copied, setCopied] = useState(false)
+  const [copiedFull, setCopiedFull] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -100,6 +106,19 @@ export function HandoffViewer({ code }: { code: string }) {
         : null,
     [payload],
   )
+
+  const fullIntakeText = useMemo(() => (passData ? buildFullIntakeText(passData) : ''), [passData])
+
+  const copyFullIntake = useCallback(async () => {
+    if (!fullIntakeText) return
+    try {
+      await navigator.clipboard.writeText(fullIntakeText)
+      setCopiedFull(true)
+      window.setTimeout(() => setCopiedFull(false), 2000)
+    } catch {
+      setCopiedFull(false)
+    }
+  }, [fullIntakeText])
 
   const copyChart = useCallback(async () => {
     if (!payload) return
@@ -223,6 +242,7 @@ export function HandoffViewer({ code }: { code: string }) {
             </div>
 
             <div className="handoff-no-print flex flex-wrap items-center gap-2">
+              <ModeToggle mode={mode} onChange={setMode} />
               <div
                 className="flex items-center overflow-hidden rounded-md border border-border bg-white text-xs font-bold"
                 role="group"
@@ -252,6 +272,14 @@ export function HandoffViewer({ code }: { code: string }) {
               >
                 {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
                 {copied ? t.copied : t.copy}
+              </button>
+              <button
+                type="button"
+                onClick={copyFullIntake}
+                className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-white px-3.5 text-xs font-bold text-foreground hover:border-primary"
+              >
+                {copiedFull ? <Check className="size-4 text-primary" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+                {copiedFull ? t.copiedFull : t.copyFull}
               </button>
               <button
                 type="button"
@@ -302,8 +330,10 @@ export function HandoffViewer({ code }: { code: string }) {
           <p>{t.disclaimer}</p>
         </div>
 
+        {mode === 'clinician' ? (
         <div className="grid gap-4 lg:grid-cols-[1.55fr_0.85fr]">
           <div className="flex flex-col gap-4">
+            {passData && <ReadinessMeter data={passData} />}
             {/* Chief complaint */}
             <section className="rounded-md border border-border bg-white p-5 sm:p-6">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{t.chiefComplaint}</p>
@@ -367,6 +397,12 @@ export function HandoffViewer({ code }: { code: string }) {
 
             {/* Follow-up checklist */}
             {passData && <FollowUpChecklist data={passData} storageKey={`handoff-${data.passId}`} />}
+
+            {/* Weight-based dosing reference + last-dose timer log */}
+            {passData && <DosingReferenceCard data={passData} />}
+
+            {/* After-visit / school return draft */}
+            {passData && <SchoolReturnTemplate data={passData} />}
           </div>
 
           <div className="flex flex-col gap-4">
@@ -478,6 +514,89 @@ export function HandoffViewer({ code }: { code: string }) {
             </section>
           </div>
         </div>
+        ) : passData ? (
+          <div className="grid gap-4 lg:grid-cols-[1.55fr_0.85fr]">
+            <div className="flex flex-col gap-4">
+              <ReadinessMeter data={passData} />
+              <section className="rounded-md border border-border bg-white p-5 sm:p-6">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{t.parentSummary}</p>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">{t.parentIntro}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {data.concerns.map((item) => (
+                    <span key={item} className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-sm font-semibold text-foreground">
+                      {tr(item)}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-3 text-pretty text-sm leading-relaxed text-foreground">
+                  {data.description ? tt(data.description) : t.none}
+                </p>
+                <dl className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
+                  <div>
+                    <dt className={SECTION_LABEL}>{t.onset}</dt>
+                    <dd className="mt-1 text-sm font-bold text-foreground">
+                      {tr(data.duration) || t.none}
+                      {data.course ? <span className="block text-xs font-semibold text-muted-foreground">{tr(data.course)}</span> : null}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className={SECTION_LABEL}>{t.temp}</dt>
+                    <dd className="mt-1 text-sm font-bold tabular-nums text-foreground">{data.temperature || t.none}</dd>
+                  </div>
+                  <div>
+                    <dt className={SECTION_LABEL}>{t.vitals}</dt>
+                    <dd className="mt-1 text-sm font-semibold text-foreground">{data.vitals ? tt(data.vitals) : t.none}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section
+                role="note"
+                className="print-avoid-break rounded-md border border-l-4 border-[#FCA5A5] border-l-[#B91C1C] bg-[#FEF2F2] p-5 text-[#7F1D1D] sm:p-6"
+              >
+                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em]">
+                  <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+                  {t.redFlagsAtHome}
+                </p>
+                <p className="mt-1.5 text-sm font-semibold leading-relaxed">{t.redFlagInstruction}</p>
+                {data.redFlags.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {data.redFlags.map((flag) => (
+                      <span key={flag} className="rounded border border-[#FCA5A5] bg-white px-2 py-0.5 text-xs font-bold text-[#991B1B]">
+                        ✓ {tr(flag)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="rounded-md border border-primary/40 bg-[#F0FDFA] p-5 sm:p-6">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{t.questions}</p>
+                <p className="mt-2 text-base font-bold leading-snug text-foreground">“{tt(data.question)}”</p>
+                {data.extraQuestion && <p className="mt-2 text-sm font-semibold text-foreground">“{tt(data.extraQuestion)}”</p>}
+                {data.pinnedQuestions.length > 0 && (
+                  <ul className="mt-2 flex flex-col gap-1 text-sm font-semibold text-foreground">
+                    {data.pinnedQuestions.map((q) => (
+                      <li key={q}>• {tt(q)}</li>
+                    ))}
+                  </ul>
+                )}
+                {data.visitGoal && (
+                  <p className="mt-2 text-xs font-bold text-primary">
+                    {lang === 'es' ? 'Meta' : 'Goal'}: {tr(data.visitGoal)}
+                  </p>
+                )}
+              </section>
+
+              <SchoolReturnTemplate data={passData} />
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <FollowUpChecklist data={passData} storageKey={`handoff-${data.passId}`} />
+              <DosingReferenceCard data={passData} />
+            </div>
+          </div>
+        ) : null}
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[11px] leading-relaxed text-muted-foreground">
           <p className="max-w-3xl">
