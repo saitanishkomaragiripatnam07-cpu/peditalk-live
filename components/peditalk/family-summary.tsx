@@ -86,7 +86,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
                 aria-pressed={!es}
                 className={cn(
                   'px-2.5 py-1.5 leading-none transition-colors',
-                  !es ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                  !es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 EN
@@ -109,7 +109,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
               aria-pressed={split}
               className={cn(
                 'flex h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-[11px] font-extrabold transition-colors',
-                split ? 'border-coral bg-coral text-coral-foreground' : 'border-border bg-card text-foreground hover:border-coral/50',
+                split ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:border-primary/50',
               )}
             >
               <Stethoscope className="size-3.5" aria-hidden="true" />
@@ -118,7 +118,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
             <button
               type="button"
               onClick={() => printPass(passData)}
-              className="hidden h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-semibold text-background sm:inline-flex"
+              className="hidden h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground sm:inline-flex"
             >
               <Printer className="size-3.5" aria-hidden="true" />
               {l('Print / PDF', 'Imprimir / PDF')}
@@ -127,7 +127,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
         </header>
 
         {es && (
-          <p className="-mt-2 rounded-2xl bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary">
+          <p className="-mt-2 rounded-md bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary">
             Traducción al español para el consultorio. En una emergencia, llame al 911.
           </p>
         )}
@@ -136,13 +136,13 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
         <section
           aria-label={l('Situation urgency level', 'Nivel de urgencia de la situación')}
           className={cn(
-            'flex flex-col justify-between gap-3 rounded-3xl border-2 border-l-[8px] p-5 sm:flex-row sm:items-center sm:p-6',
+            'flex flex-col justify-between gap-3 rounded-md border-2 border-l-[8px] p-5 sm:flex-row sm:items-center sm:p-6',
             urgency.soft,
             urgency.border,
           )}
         >
           <div className="flex items-center gap-3.5">
-            <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-2xl', urgency.bg)}>
+            <span className={cn('flex size-12 shrink-0 items-center justify-center rounded-md', urgency.bg)}>
               {urgency.level === 'High' ? (
                 <AlertTriangle className="size-6" aria-hidden="true" />
               ) : (
@@ -174,10 +174,10 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
         </section>
 
         {/* Standalone Report Card */}
-        <article className="flex flex-col gap-5 rounded-[2rem] border border-border bg-card p-6 shadow-xl shadow-foreground/5 sm:p-8">
+        <article className="flex flex-col gap-5 rounded-md border border-border bg-card p-6 sm:p-8">
           {/* Patient Identity */}
           <div className="flex items-center gap-3.5 border-b border-border pb-5">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <UserRound className="size-6" aria-hidden="true" />
             </span>
             <div>
@@ -197,7 +197,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
           <div className="grid gap-2.5 sm:grid-cols-3">
             <div
               className={cn(
-                'rounded-2xl border p-3.5',
+                'rounded-md border p-3.5',
                 summary.allergies
                   ? 'border-red-500/45 bg-red-50 text-red-950'
                   : 'border-border bg-background',
@@ -211,7 +211,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
                 {summary.allergies ? tt(summary.allergies) : l('None reported', 'Ninguna reportada')}
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-background p-3.5">
+            <div className="rounded-md border border-border bg-background p-3.5">
               <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                 <Thermometer className="size-3.5 text-primary" aria-hidden="true" />
                 {l('Temperature', 'Temperatura')}
@@ -220,7 +220,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
                 {summary.temperature || l('Not measured', 'No medida')}
               </p>
             </div>
-            <div className="rounded-2xl border border-border bg-background p-3.5">
+            <div className="rounded-md border border-border bg-background p-3.5">
               <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                 <Pill className="size-3.5 text-primary" aria-hidden="true" />
                 {l('Meds / Remedies Tried', 'Medicamentos / remedios probados')}
@@ -237,7 +237,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
               <Stethoscope className="size-4 text-primary" aria-hidden="true" />
               {l('What Happened · Presenting Concerns', 'Qué ocurrió · Motivos de consulta')}
             </p>
-            <div className="rounded-2xl bg-background p-4 sm:p-5">
+            <div className="rounded-md bg-background p-4 sm:p-5">
               {allSymptoms.length > 0 && (
                 <div className="mb-3 flex flex-wrap gap-1.5">
                   {allSymptoms.map((symptom) => (
@@ -262,7 +262,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
 
           {/* Duration, Course, Triggers, Relievers */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl bg-background p-4">
+            <div className="rounded-md bg-background p-4">
               <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 <Clock className="size-3.5 text-primary" aria-hidden="true" />
                 {l('Duration & Pattern', 'Duración y patrón')}
@@ -277,7 +277,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
               )}
             </div>
             {(summary.triggers || summary.relievers) && (
-              <div className="rounded-2xl bg-background p-4">
+              <div className="rounded-md bg-background p-4">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                   {l('Triggers & Relief', 'Desencadenantes y alivio')}
                 </p>
@@ -299,7 +299,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
           {/* Associated Safety Screening */}
           <div
             className={cn(
-              'rounded-2xl border p-4',
+              'rounded-md border p-4',
               flagged ? 'border-red-500/45 bg-red-50/80' : 'border-border bg-secondary/35',
             )}
           >
@@ -336,17 +336,17 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
           {summary.question && (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-coral">
+                <p className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
                   <MessageCircleQuestion className="size-4" aria-hidden="true" />
                   {l('Priority Question for the Doctor', 'Pregunta prioritaria para el médico')}
                 </p>
                 {summary.visitGoal && (
-                  <span className="rounded-full bg-coral/15 px-3 py-0.5 text-xs font-bold text-foreground">
+                  <span className="rounded-full bg-primary/15 px-3 py-0.5 text-xs font-bold text-foreground">
                     {`${l('Goal:', 'Meta:')} ${tr(summary.visitGoal)}`}
                   </span>
                 )}
               </div>
-              <blockquote className="rounded-2xl bg-coral px-5 py-4 text-pretty text-lg font-bold leading-snug text-coral-foreground shadow-sm sm:text-xl">
+              <blockquote className="rounded-md bg-primary px-5 py-4 text-pretty text-lg font-bold leading-snug text-primary-foreground sm:text-xl">
                 {`“${tt(summary.question)}”`}
               </blockquote>
               {summary.extraQuestion && (
@@ -363,7 +363,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
               <Stethoscope className="size-4" aria-hidden="true" />
               {l('Doctor-Ready 30-Second SBAR', 'SBAR de 30 segundos para el médico')}
             </p>
-            <div className="flex flex-col gap-2 rounded-2xl border border-primary/25 bg-primary/5 p-4 text-sm leading-relaxed">
+            <div className="flex flex-col gap-2 rounded-md border border-primary/25 bg-primary/5 p-4 text-sm leading-relaxed">
               <p><strong className="text-primary">S:</strong> {sbar.situation}</p>
               <p><strong className="text-primary">B:</strong> {sbar.background}</p>
               <p><strong className="text-primary">A:</strong> {sbar.assessment}</p>
@@ -387,7 +387,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={() => printPass(passData)}
-              className="flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
+              className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground"
             >
               <Printer className="size-4" aria-hidden="true" />
               {l('Print / Save PDF (Clinical Sheet)', 'Imprimir / Guardar PDF (hoja clínica)')}
@@ -403,7 +403,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
         {split && (
           <section
             aria-label="Exam-room split screen English and Spanish"
-            className="rounded-[2rem] border border-border bg-card p-5 shadow-xl shadow-foreground/5 sm:p-6"
+            className="rounded-md border border-border bg-card p-5 sm:p-6"
           >
             <p className="mb-3 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary">
               Exam-Room Mode · English | Español
@@ -422,7 +422,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
                     key={colLang}
                     lang={colLang}
                     className={cn(
-                      'flex flex-col gap-2.5 rounded-2xl p-4 text-left',
+                      'flex flex-col gap-2.5 rounded-md p-4 text-left',
                       colEs ? 'bg-primary/8 ring-1 ring-primary/25' : 'bg-secondary/40 ring-1 ring-border',
                     )}
                   >
@@ -435,7 +435,7 @@ export function FamilySummary({ summary }: { summary: SharedSummary }) {
                       <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{labels.story}</p>
                       <p className="mt-0.5 text-xs font-medium leading-relaxed">{ttCol(summary.description || summary.category) || '—'}</p>
                     </div>
-                    <div className="rounded-xl bg-coral/15 p-3 ring-1 ring-coral/35">
+                    <div className="rounded-xl bg-primary/15 p-3 ring-1 ring-border">
                       <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#C2410C]">{labels.question}</p>
                       <p className="mt-0.5 text-sm font-extrabold leading-snug">“{ttCol(summary.question)}”</p>
                     </div>

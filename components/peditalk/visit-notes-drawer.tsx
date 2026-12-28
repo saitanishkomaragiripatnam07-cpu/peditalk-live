@@ -70,7 +70,7 @@ function PhotoVisitVault({ passId }: { passId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/30 p-3">
+    <div className="flex flex-col gap-2.5 rounded-md border border-border bg-secondary/30 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-[11px] font-extrabold">
           <Camera className="size-3.5 text-primary" aria-hidden="true" />
@@ -112,7 +112,7 @@ function PhotoVisitVault({ passId }: { passId: string }) {
                     type="button"
                     onClick={() => vault.remove(photo.id)}
                     aria-label="Remove photo"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-coral hover:bg-coral/10"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary/10"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                   </button>
@@ -170,7 +170,7 @@ function PhotoVisitVault({ passId }: { passId: string }) {
         </div>
       )}
       {error && (
-        <p role="alert" className="text-[10.5px] font-bold text-coral">
+        <p role="alert" className="text-[10.5px] font-bold text-primary">
           {error}
         </p>
       )}
@@ -207,7 +207,7 @@ export function VisitNotesDrawer({ passId, className }: { passId: string; classN
   return (
     <div
       className={cn(
-        'w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card shadow-sm',
+        'w-full max-w-sm overflow-hidden rounded-md border border-border bg-card',
         hasNote && 'border-primary/35',
         className,
       )}
@@ -267,7 +267,7 @@ export function VisitNotesDrawer({ passId, className }: { passId: string; classN
 
               {/* Discharge-to-Decoder highlighting */}
               {matches.length > 0 && (
-                <div className="flex flex-col gap-2 rounded-2xl border border-primary/30 bg-primary/[0.06] p-3">
+                <div className="flex flex-col gap-2 rounded-md border border-primary/30 bg-primary/[0.06] p-3">
                   <p className="flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-[0.14em] text-primary">
                     <BookOpen className="size-3.5" aria-hidden="true" />
                     Decoder · words from your discharge notes
@@ -323,7 +323,7 @@ export function VisitNotesDrawer({ passId, className }: { passId: string; classN
                             type="button"
                             onClick={() => removeMedication(med.id)}
                             aria-label="Remove medication"
-                            className="flex size-8 shrink-0 items-center justify-center rounded-full text-coral transition-colors hover:bg-coral/10"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
                           >
                             <Trash2 className="size-3.5" aria-hidden="true" />
                           </button>
@@ -368,7 +368,7 @@ export function VisitNotesDrawer({ passId, className }: { passId: string; classN
                     type="button"
                     onClick={downloadFollowUp}
                     disabled={!note.followUpDate}
-                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3 text-[11px] font-bold text-background disabled:opacity-40"
+                    className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 text-[11px] font-bold text-primary-foreground disabled:opacity-40"
                   >
                     <CalendarPlus className="size-3.5" aria-hidden="true" />
                     Add to calendar (.ics)

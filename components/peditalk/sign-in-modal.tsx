@@ -83,7 +83,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-coral">Optional</p>
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">Optional</p>
           <h2 id="sign-in-title" className="text-2xl font-extrabold tracking-tight">
             Sign in / save progress
           </h2>
@@ -108,7 +108,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
 
       <div
         className={cn(
-          'mt-3 flex items-start gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-semibold leading-snug ring-1',
+          'mt-3 flex items-start gap-2 rounded-md px-3.5 py-2.5 text-xs font-semibold leading-snug ring-1',
           cloud ? 'bg-primary/8 text-primary ring-primary/25' : 'bg-secondary/60 text-foreground ring-border',
         )}
       >
@@ -143,7 +143,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
                 {selected ? (
                   <motion.span
                     layoutId="sign-in-role"
-                    className="absolute inset-0 rounded-full bg-card shadow-sm"
+                    className="absolute inset-0 rounded-full bg-card"
                     transition={SPRING}
                   />
                 ) : null}
@@ -169,7 +169,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
               whileTap={{ scale: 0.96 }}
               disabled={redirecting}
               onClick={googleAction}
-              className="flex h-14 items-center justify-center gap-3 rounded-full bg-foreground px-5 text-base font-semibold text-background disabled:opacity-70"
+              className="flex h-14 items-center justify-center gap-3 rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground disabled:opacity-70"
             >
               <GoogleGlyph />
               {redirecting ? 'Opening Google…' : cloud ? 'Continue with Google' : 'Continue with Google profile'}
@@ -186,7 +186,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
               Quick Email Sign-In
             </motion.button>
             {error && (
-              <p role="alert" className="text-center text-xs font-semibold leading-snug text-coral">
+              <p role="alert" className="text-center text-xs font-semibold leading-snug text-primary">
                 {error}
               </p>
             )}
@@ -221,7 +221,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
               <ArrowLeft className="size-4" aria-hidden="true" />
               {path === 'google' ? 'Google profile' : 'Email sign-in'}
             </button>
-            <p className="rounded-2xl bg-secondary/60 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-foreground ring-1 ring-border">
+            <p className="rounded-md bg-secondary/60 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-foreground ring-1 ring-border">
               {path === 'google'
                 ? 'Device-only Google profile: this does not sign in to Google and does not sync to the cloud.'
                 : 'Device-only email profile: this does not send an email and does not sync to the cloud.'}
@@ -232,7 +232,7 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 autoComplete="name"
-                className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
+                className="h-12 rounded-md border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
               />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
@@ -242,11 +242,11 @@ export function SignInModal({ open, onClose }: { open: boolean; onClose: () => v
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
-                className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
+                className="h-12 rounded-md border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
               />
             </label>
             {error ? (
-              <p role="alert" className="text-sm font-semibold text-coral">
+              <p role="alert" className="text-sm font-semibold text-primary">
                 {error}
               </p>
             ) : null}

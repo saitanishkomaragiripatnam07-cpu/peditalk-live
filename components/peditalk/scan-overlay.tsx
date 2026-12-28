@@ -42,15 +42,15 @@ export function ScanOverlay({ brief, onDone }: { brief: VisitBrief | null; onDon
           animate={{ clipPath: 'inset(0 0 0% 0)' }}
           exit={{ clipPath: 'inset(100% 0 0 0)' }}
           transition={{ duration: reduce ? 0 : 0.55, ease: [0.76, 0, 0.24, 1] }}
-          className="fixed inset-0 z-[100] flex flex-col bg-foreground text-background"
+          className="fixed inset-0 z-[100] flex flex-col bg-primary text-primary-foreground"
         >
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(var(--background)_1px,transparent_1px),linear-gradient(90deg,var(--background)_1px,transparent_1px)] [background-size:48px_48px]"
+            className="hidden"
             aria-hidden="true"
           />
           {!reduce && (
             <motion.div
-              className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-primary/25 to-transparent"
+              className="hidden"
               initial={{ top: '-20%' }}
               animate={{ top: '110%' }}
               transition={{ duration: 1.6, repeat: Infinity, ease: 'linear' }}
@@ -95,7 +95,7 @@ export function ScanOverlay({ brief, onDone }: { brief: VisitBrief | null; onDon
                         <Check className="size-3 text-primary" aria-hidden="true" />
                       ) : active ? (
                         <motion.span
-                          className="size-1.5 rounded-full bg-coral"
+                          className="size-1.5 rounded-full bg-white"
                           animate={{ opacity: [1, 0.2, 1] }}
                           transition={{ duration: 0.8, repeat: Infinity }}
                         />

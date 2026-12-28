@@ -91,10 +91,7 @@ export function SymptomInput({
       >
         <span className="flex items-center justify-between border-b border-border px-4 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
           <span className="flex items-center gap-2">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral opacity-70" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-coral" />
-            </span>
+            <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
             In your own words
           </span>
           <span className="hidden sm:inline">{`${value.length}/160`}</span>
@@ -140,7 +137,7 @@ export function SymptomInput({
               type="submit"
               disabled={!value.trim()}
               whileTap={{ scale: 0.95 }}
-              className="ml-auto flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-semibold text-background transition-opacity disabled:opacity-30"
+              className="ml-auto flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-30"
             >
               Build my visit
               <ArrowRight className="size-4" aria-hidden="true" />

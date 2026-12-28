@@ -38,7 +38,7 @@ export function LanguageToggle({
           lang === 'en'
             ? dark
               ? 'bg-white text-foreground'
-              : 'bg-foreground text-background'
+              : 'bg-primary text-primary-foreground'
             : dark
               ? 'text-white/80 hover:text-white'
               : 'text-muted-foreground hover:text-foreground',

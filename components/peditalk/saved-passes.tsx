@@ -101,12 +101,12 @@ function CoParentDiff({ current, previous }: { current: PassData; previous: Pass
   )
   if (rows.length === 0) return null
   return (
-    <details className="w-full max-w-sm rounded-2xl border border-coral/40 bg-coral/[0.06] px-4 py-3 open:bg-coral/[0.09]">
+    <details className="w-full max-w-sm rounded-md border border-coral/40 bg-primary/[0.06] px-4 py-3 open:bg-primary/[0.09]">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-extrabold text-foreground">
         <span className="flex items-center gap-1.5">
-          <GitCompareArrows className="size-4 text-coral" aria-hidden="true" />
+          <GitCompareArrows className="size-4 text-primary" aria-hidden="true" />
           What changed since last visit
-          <span className="rounded-full bg-coral/20 px-2 py-0.5 font-mono text-[9px] font-bold text-[#9A3412]">
+          <span className="rounded-full bg-primary/20 px-2 py-0.5 font-mono text-[9px] font-bold text-[#9A3412]">
             {rows.length} change{rows.length === 1 ? '' : 's'}
           </span>
         </span>
@@ -194,8 +194,8 @@ export function SavedPasses() {
 
   if (passes.length === 0) {
     return (
-      <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-[2rem] border-2 border-dashed border-border px-6 py-12 text-center">
-        <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-md border-2 border-dashed border-border px-6 py-12 text-center">
+        <span className="flex size-14 items-center justify-center rounded-md bg-primary/10 text-primary">
           <WalletCards className="size-7" aria-hidden="true" />
         </span>
         <p className="text-lg font-bold">No passes yet</p>
@@ -216,7 +216,7 @@ export function SavedPasses() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       {/* Search + urgency filter */}
-      <div className="flex flex-col gap-3 rounded-[2rem] border border-border bg-card p-4 shadow-sm sm:p-5">
+      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative flex flex-1 items-center">
             <span className="sr-only">Search saved passes</span>
@@ -239,7 +239,7 @@ export function SavedPasses() {
                 className={cn(
                   'rounded-full border px-3.5 py-2 text-xs font-bold transition-colors',
                   filter === item
-                    ? 'border-foreground bg-foreground text-background'
+                    ? 'border-foreground bg-primary text-primary-foreground'
                     : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground',
                 )}
               >
@@ -271,7 +271,7 @@ export function SavedPasses() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring}
-          className="overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl shadow-foreground/5"
+          className="overflow-hidden rounded-md border border-border bg-card"
         >
           <div className="flex items-center gap-2 border-b border-border bg-secondary/40 px-5 py-3">
             <GitCompareArrows className="size-4 text-primary" aria-hidden="true" />
@@ -300,10 +300,10 @@ export function SavedPasses() {
                       <td className="px-5 py-3 align-top font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         {row.label}
                       </td>
-                      <td className={cn('px-5 py-3 align-top text-sm leading-relaxed', changed && 'bg-coral/5 font-semibold')}>
+                      <td className={cn('px-5 py-3 align-top text-sm leading-relaxed', changed && 'bg-primary/5 font-semibold')}>
                         {row.a}
                       </td>
-                      <td className={cn('px-5 py-3 align-top text-sm leading-relaxed', changed && 'bg-coral/5 font-semibold')}>
+                      <td className={cn('px-5 py-3 align-top text-sm leading-relaxed', changed && 'bg-primary/5 font-semibold')}>
                         {row.b}
                       </td>
                     </tr>
@@ -337,7 +337,7 @@ export function SavedPasses() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ ...spring, delay: Math.min(i, 6) * 0.03 }}
-                className="flex flex-col items-center gap-3 rounded-[2rem] border border-border bg-card/40 p-4 sm:p-5"
+                className="flex flex-col items-center gap-3 rounded-md border border-border bg-card/40 p-4 sm:p-5"
               >
                 <div className="flex w-full max-w-sm items-center justify-between gap-2">
                   <span
@@ -374,7 +374,7 @@ export function SavedPasses() {
                   <button
                     type="button"
                     onClick={() => printPass(p)}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-95"
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary text-xs font-semibold text-primary-foreground hover:opacity-95"
                   >
                     <Printer className="size-3.5" aria-hidden="true" />
                     Print Clean Sheet
@@ -390,7 +390,7 @@ export function SavedPasses() {
                   <button
                     type="button"
                     onClick={() => duplicateForFollowUp(p)}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-coral/15 text-xs font-semibold text-foreground ring-1 ring-coral/35 hover:bg-coral/25"
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary/15 text-xs font-semibold text-foreground ring-1 ring-coral/35 hover:bg-primary/25"
                   >
                     <Copy className="size-3.5" aria-hidden="true" />
                     Duplicate for Follow-Up
@@ -409,7 +409,7 @@ export function SavedPasses() {
                   <button
                     type="button"
                     onClick={() => setHandoffPass(p)}
-                    className="col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-full bg-coral/15 text-xs font-semibold text-foreground ring-1 ring-coral/35 hover:bg-coral/25"
+                    className="col-span-2 flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary/15 text-xs font-semibold text-foreground ring-1 ring-coral/35 hover:bg-primary/25"
                   >
                     <HeartHandshake className="size-3.5" aria-hidden="true" />
                     Clinic Handoff Link (expires, no login)
@@ -432,7 +432,7 @@ export function SavedPasses() {
                       remove(p.passId)
                       removeVisitNote(p.passId)
                     }}
-                    className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-card text-xs font-semibold text-coral ring-1 ring-border hover:bg-coral/10"
+                    className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-card text-xs font-semibold text-primary ring-1 ring-border hover:bg-primary/10"
                     aria-label={`Delete pass ${p.passId}`}
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
@@ -446,7 +446,7 @@ export function SavedPasses() {
       </ul>
 
       {filtered.length === 0 && (
-        <div className="rounded-[2rem] border-2 border-dashed border-border px-6 py-10 text-center">
+        <div className="rounded-md border-2 border-dashed border-border px-6 py-10 text-center">
           <p className="text-base font-bold">No passes match that search</p>
           <p className="mt-1 text-sm text-muted-foreground">Try another name, pass ID, or clear the urgency filter.</p>
           <button
@@ -480,7 +480,7 @@ export function SavedPasses() {
               <>
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-coral">QR-ready clinical view</p>
+                    <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">QR-ready clinical view</p>
                     <h2 id="saved-share-title" className="text-2xl font-extrabold tracking-tight">
                       Share {sharePass.patientName || 'this pass'}
                     </h2>
@@ -494,8 +494,8 @@ export function SavedPasses() {
                     <X className="size-4" aria-hidden="true" />
                   </button>
                 </div>
-                <div className="mt-4 flex flex-col items-center gap-3 rounded-3xl bg-secondary/40 p-4">
-                  <div className="rounded-2xl bg-white p-3 shadow-sm">
+                <div className="mt-4 flex flex-col items-center gap-3 rounded-md bg-secondary/40 p-4">
+                  <div className="rounded-md bg-white p-3">
                     {url ? (
                       <QRCodeSVG value={url} size={148} level="L" bgColor="#FFFFFF" fgColor="#111827" />
                     ) : (
@@ -511,7 +511,7 @@ export function SavedPasses() {
                   readOnly
                   value={url}
                   onFocus={(e) => e.currentTarget.select()}
-                  className="mt-4 h-12 w-full rounded-2xl border-2 border-border bg-background px-4 font-mono text-xs outline-none"
+                  className="mt-4 h-12 w-full rounded-md border-2 border-border bg-background px-4 font-mono text-xs outline-none"
                   aria-label="Shareable pass URL"
                 />
                 <div className="mt-3 flex flex-wrap gap-2">

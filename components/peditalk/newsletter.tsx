@@ -94,7 +94,7 @@ export function Newsletter() {
             type="submit"
             disabled={pending}
             whileTap={{ scale: 0.96 }}
-            className="h-12 rounded-full bg-foreground font-semibold text-background disabled:opacity-60"
+            className="h-12 rounded-full bg-primary font-semibold text-primary-foreground disabled:opacity-60"
           >
             {pending ? 'Saving…' : 'Get the digest'}
           </motion.button>

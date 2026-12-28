@@ -207,7 +207,7 @@ function TopicDrawer({
             type="button"
             whileTap={{ scale: 0.97 }}
             onClick={onAddToPass}
-            className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background"
+            className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground"
           >
             <ClipboardPlus className="size-4" aria-hidden="true" />
             Add This Concern to My Checkup Pass

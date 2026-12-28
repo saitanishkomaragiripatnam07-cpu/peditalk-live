@@ -89,7 +89,7 @@ export function SpecialtyDirectory({ open, onClose }: { open: boolean; onClose: 
       </p>
 
       {active && (
-        <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+        <div className="mt-4 flex flex-col gap-2 rounded-md border border-primary/25 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-extrabold">{active.name}</p>
             <span className="rounded-full bg-card px-2.5 py-1 font-mono text-[10px] font-bold text-primary ring-1 ring-primary/25">
@@ -144,7 +144,7 @@ export function SpecialtyDirectory({ open, onClose }: { open: boolean; onClose: 
       </div>
 
       {formOpen && (
-        <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-border bg-secondary/30 p-4">
+        <div className="mt-3 flex flex-col gap-3 rounded-md border border-border bg-secondary/30 p-4">
           <p className="flex items-center gap-1.5 text-sm font-extrabold">
             <Building2 className="size-4 text-primary" aria-hidden="true" />
             {b(lang, 'Build a custom department', 'Crear un departamento propio')}
@@ -235,7 +235,7 @@ export function SpecialtyDirectory({ open, onClose }: { open: boolean; onClose: 
                       onClick={() => update({ specialtyId: selected ? '' : item.id })}
                       aria-pressed={selected}
                       className={cn(
-                        'flex flex-1 flex-col items-start gap-0.5 rounded-2xl border-2 px-3.5 py-2.5 text-left transition-colors',
+                        'flex flex-1 flex-col items-start gap-0.5 rounded-md border-2 px-3.5 py-2.5 text-left transition-colors',
                         selected
                           ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-background hover:border-primary/40',
@@ -261,7 +261,7 @@ export function SpecialtyDirectory({ open, onClose }: { open: boolean; onClose: 
                           if (selected) update({ specialtyId: '' })
                         }}
                         aria-label={b(lang, `Delete ${item.name}`, `Borrar ${item.name}`)}
-                        className="flex w-9 shrink-0 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground hover:border-coral/50 hover:text-coral"
+                        className="flex w-9 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:border-primary hover: text-primary"
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
                       </button>

@@ -75,7 +75,7 @@ export function PhotoVaultView() {
 
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
         {/* Choose which pass the photos belong to */}
-        <div className="rounded-[1.75rem] border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="rounded-md border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-extrabold">{b(lang, 'Choose a pass', 'Elige un pase')}</p>
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -139,14 +139,14 @@ export function PhotoVaultView() {
         </div>
 
         {/* Photos + add photo */}
-        <div className="flex flex-col gap-4 rounded-[1.75rem] border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 rounded-md border border-border bg-card p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <Camera className="size-4 text-primary" aria-hidden="true" />
             <p className="text-sm font-extrabold">{b(lang, 'Photos on this device', 'Fotos en este dispositivo')}</p>
           </div>
 
           {vault.photos.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-border px-4 py-8 text-center">
+            <div className="rounded-md border-2 border-dashed border-border px-4 py-8 text-center">
               <p className="text-sm font-bold">No photos yet</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 Add a photo of a rash, throat, or injury. It is downscaled and saved in this browser only.
@@ -155,7 +155,7 @@ export function PhotoVaultView() {
           ) : (
             <ul className="flex flex-col gap-3">
               {vault.photos.map((photo) => (
-                <li key={photo.id} className="flex flex-col gap-3 rounded-2xl bg-secondary/30 p-3 ring-1 ring-border sm:flex-row">
+                <li key={photo.id} className="flex flex-col gap-3 rounded-md bg-secondary/30 p-3 ring-1 ring-border sm:flex-row">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={photo.dataUrl}
@@ -180,7 +180,7 @@ export function PhotoVaultView() {
                         type="button"
                         onClick={() => vault.remove(photo.id)}
                         aria-label="Remove photo"
-                        className="flex size-10 shrink-0 items-center justify-center rounded-full text-coral hover:bg-coral/10"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary/10"
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
                       </button>
@@ -216,7 +216,7 @@ export function PhotoVaultView() {
           )}
 
           {vault.canAdd && (
-            <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-dashed border-primary/35 bg-primary/[0.03] p-4">
+            <div className="flex flex-col gap-2.5 rounded-md border-2 border-dashed border-primary/35 bg-primary/[0.03] p-4">
               <p className="text-sm font-bold">Add a photo</p>
               <div className="flex flex-wrap items-center gap-2">
                 <select
@@ -257,7 +257,7 @@ export function PhotoVaultView() {
           )}
 
           {error ? (
-            <p role="alert" className="text-xs font-bold text-coral">
+            <p role="alert" className="text-xs font-bold text-primary">
               {error}
             </p>
           ) : null}

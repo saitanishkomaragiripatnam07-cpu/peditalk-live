@@ -189,7 +189,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
             type="button"
             onClick={create}
             disabled={creating}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background disabled:opacity-60"
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
             <HeartHandshake className="size-4" aria-hidden="true" />
             {creating ? 'Creating secure link…' : 'Create handoff link'}
@@ -217,7 +217,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
               setShare(null)
               setRevoked(false)
             }}
-            className="h-10 rounded-full bg-foreground px-5 text-xs font-semibold text-background"
+            className="h-10 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground"
           >
             Create another link
           </button>

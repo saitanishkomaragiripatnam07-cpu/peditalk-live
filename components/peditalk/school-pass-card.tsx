@@ -31,7 +31,7 @@ export function SchoolPassCard({ data, className }: { data: PassData; className?
   return (
     <div
       className={cn(
-        'flex w-full max-w-sm flex-col gap-3 rounded-[1.75rem] border-2 border-foreground/15 bg-card p-5 text-foreground shadow-xl shadow-foreground/5',
+        'flex w-full max-w-sm flex-col gap-3 rounded-md border-2 border-foreground/15 bg-card p-5 text-foreground',
         className,
       )}
     >
@@ -39,7 +39,7 @@ export function SchoolPassCard({ data, className }: { data: PassData; className?
         <div className="flex items-center gap-2">
           <LogoMark className="size-8 rounded-xl" />
           <div>
-            <p className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-coral">
+            <p className="font-mono text-[9.5px] font-extrabold uppercase tracking-[0.18em] text-primary">
               School / Camp / Coach Pass
             </p>
             <p className="text-lg font-extrabold leading-tight tracking-tight">{data.patientName || 'Patient'}</p>
@@ -69,7 +69,7 @@ export function SchoolPassCard({ data, className }: { data: PassData; className?
       <div className="grid grid-cols-2 gap-2">
         <div
           className={cn(
-            'rounded-2xl border p-3',
+            'rounded-md border p-3',
             hasAllergy ? 'border-red-500/45 bg-red-50 text-red-950' : 'border-border bg-background',
           )}
         >
@@ -79,16 +79,16 @@ export function SchoolPassCard({ data, className }: { data: PassData; className?
           </p>
           <p className="mt-1 text-sm font-extrabold leading-snug">{hasAllergy ? data.allergies : 'None reported'}</p>
         </div>
-        <div className="rounded-2xl border border-border bg-background p-3">
+        <div className="rounded-md border border-border bg-background p-3">
           <p className="flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase tracking-widest text-muted-foreground">
             <Wind className="size-3" aria-hidden="true" />
             Rescue needs
           </p>
           <div className="mt-1 flex flex-wrap gap-1">
-            <span className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-extrabold', needsInhaler ? 'bg-coral text-coral-foreground' : 'bg-secondary text-muted-foreground')}>
+            <span className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-extrabold', needsInhaler ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}>
               Inhaler {needsInhaler ? '· YES' : '· no'}
             </span>
-            <span className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-extrabold', needsEpipen ? 'bg-coral text-coral-foreground' : 'bg-secondary text-muted-foreground')}>
+            <span className={cn('rounded-md px-1.5 py-0.5 text-[11px] font-extrabold', needsEpipen ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}>
               EpiPen {needsEpipen ? '· YES' : '· no'}
             </span>
           </div>
@@ -102,7 +102,7 @@ export function SchoolPassCard({ data, className }: { data: PassData; className?
         </p>
       )}
 
-      <div className="rounded-2xl border border-red-500/40 bg-red-50 p-3 text-red-950">
+      <div className="rounded-md border border-red-500/40 bg-red-50 p-3 text-red-950">
         <p className="flex items-center gap-1.5 font-mono text-[9.5px] font-extrabold uppercase tracking-widest text-red-700">
           <AlertTriangle className="size-3.5" aria-hidden="true" />
           Stop activity & call for emergency help if
@@ -115,7 +115,7 @@ export function SchoolPassCard({ data, className }: { data: PassData; className?
         </ul>
       </div>
 
-      <div className="flex items-center gap-3 rounded-2xl bg-secondary/50 p-3">
+      <div className="flex items-center gap-3 rounded-md bg-secondary/50 p-3">
         <div className="shrink-0 rounded-lg bg-white p-1">
           {shareUrl ? (
             <QRCodeSVG value={shareUrl} size={56} level="L" bgColor="#FFFFFF" fgColor="#111827" />

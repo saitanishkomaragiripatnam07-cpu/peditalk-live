@@ -716,7 +716,7 @@ export function CheckupStepper() {
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={nextFromPatient}
-                className="flex h-14 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background"
+                className="flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
               >
                 Next: Select all symptoms
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -889,7 +889,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={nextFromSymptoms}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background"
+                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
                 >
                   Next: Clinical context
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -1163,7 +1163,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={nextFromContext}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background"
+                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
                 >
                   Next: Urgency &amp; questions
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -1538,7 +1538,7 @@ export function CheckupStepper() {
                     <button
                       type="button"
                       onClick={() => printSchoolPass(pass)}
-                      className="flex h-10 items-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-semibold text-background"
+                      className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground"
                     >
                       <Printer className="size-3.5" aria-hidden="true" />
                       Print Coach Card

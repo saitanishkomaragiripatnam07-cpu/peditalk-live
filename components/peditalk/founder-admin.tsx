@@ -31,7 +31,7 @@ export function FounderAdmin() {
       <Modal open={open} onClose={close} labelledBy="founder-title" wide>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-coral">Private</p>
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">Private</p>
             <h2 id="founder-title" className="text-2xl font-extrabold tracking-tight">
               Subscriber Dashboard
             </h2>
@@ -57,16 +57,16 @@ export function FounderAdmin() {
                 whileTap={{ scale: 0.96 }}
                 disabled={subscribers.length === 0}
                 onClick={() => downloadSubscribersCsv(subscribers)}
-                className="flex h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background disabled:opacity-40"
+                className="flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-40"
               >
                 <Download className="size-4" aria-hidden="true" />
                 Export Emails as CSV
               </motion.button>
             </div>
             {subscribers.length === 0 ? (
-              <p className="rounded-3xl bg-secondary px-4 py-6 text-center text-sm">No signups yet.</p>
+              <p className="rounded-md bg-secondary px-4 py-6 text-center text-sm">No signups yet.</p>
             ) : (
-              <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-3xl border border-border">
+              <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
                 {subscribers.map((row) => (
                   <li key={row.email} className="flex items-center justify-between gap-3 px-4 py-3">
                     <span className="min-w-0">
@@ -103,13 +103,13 @@ export function FounderAdmin() {
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 autoComplete="off"
-                className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-base outline-none focus:border-primary"
+                className="h-12 rounded-md border-2 border-border bg-background px-4 text-base outline-none focus:border-primary"
               />
             </label>
             <motion.button
               type="submit"
               whileTap={{ scale: 0.96 }}
-              className="h-12 rounded-full bg-foreground font-semibold text-background"
+              className="h-12 rounded-full bg-primary font-semibold text-primary-foreground"
             >
               Unlock
             </motion.button>

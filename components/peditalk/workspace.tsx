@@ -75,7 +75,7 @@ function FamilyTools() {
   const cardClass =
     'flex h-full flex-col gap-3 rounded-md border border-border bg-card p-5'
   const actionClass =
-    'mt-auto flex h-10 items-center justify-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-bold text-background '
+    'mt-auto flex h-10 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground '
 
   return (
     <section id="family-tools" aria-label="Family and care tools" className="px-4 pb-6 pt-2 sm:px-5">
@@ -131,7 +131,7 @@ function FamilyTools() {
                   type="button"
                   onClick={() => setPreviewLang('en')}
                   aria-pressed={previewLang === 'en'}
-                  className={previewLang === 'en' ? 'bg-foreground px-2.5 py-1 text-background' : 'px-2.5 py-1 text-muted-foreground'}
+                  className={previewLang === 'en' ? 'bg-primary px-2.5 py-1 text-primary-foreground' : 'px-2.5 py-1 text-muted-foreground'}
                 >
                   EN
                 </button>

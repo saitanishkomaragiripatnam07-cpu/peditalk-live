@@ -113,10 +113,10 @@ export function Playbook() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
       {/* Visit Pacer Timer */}
-      <div className="rounded-[2rem] border border-border bg-card p-5 shadow-xl shadow-foreground/5 sm:p-7">
+      <div className="rounded-md border border-border bg-card p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
-            <p className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-coral">
+            <p className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary">
               <Timer className="size-4" aria-hidden="true" />
               Live 15-minute visit pacer
             </p>
@@ -132,7 +132,7 @@ export function Playbook() {
               whileTap={{ scale: 0.95 }}
               onClick={() => setRunning((value) => !value)}
               className={cn(
-                'flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-sm',
+                'flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold',
                 running ? 'bg-secondary text-foreground' : 'bg-primary text-primary-foreground',
               )}
             >
@@ -157,7 +157,7 @@ export function Playbook() {
         <div className="mt-5">
           <div className="relative h-3 overflow-hidden rounded-full bg-secondary">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-primary to-coral"
+              className="h-full rounded-full bg-primary"
               animate={{ width: `${(elapsed / TOTAL_SECONDS) * 100}%` }}
               transition={{ duration: 0.4, ease: 'linear' }}
             />
@@ -213,7 +213,7 @@ export function Playbook() {
               viewport={{ once: true, margin: '-40px' }}
               transition={{ ...SPRING, delay: index * 0.03 }}
               className={cn(
-                'overflow-hidden rounded-3xl border bg-card',
+                'overflow-hidden rounded-md border bg-card',
                 phase.urgent ? 'border-red-500/40' : isActive ? 'border-primary/60' : 'border-border',
               )}
             >
@@ -270,7 +270,7 @@ export function Playbook() {
                                 onClick={() => toggle(id)}
                                 aria-pressed={isChecked}
                                 className={cn(
-                                  'flex w-full items-start gap-2.5 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
+                                  'flex w-full items-start gap-2.5 rounded-md border-2 px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
                                   isChecked
                                     ? phase.urgent
                                       ? 'border-red-500/40 bg-red-50/70'
@@ -306,10 +306,10 @@ export function Playbook() {
       </div>
 
       {/* Doctor Question Pinning */}
-      <div className="rounded-[2rem] border border-border bg-card p-5 shadow-xl shadow-foreground/5 sm:p-7">
+      <div className="rounded-md border border-border bg-card p-5 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <p className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-coral">
+            <p className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-primary">
               <Pin className="size-4" aria-hidden="true" />
               Pin doctor questions
             </p>
@@ -337,12 +337,12 @@ export function Playbook() {
             value={draft}
             onChange={(e) => setDraft(e.target.value.slice(0, 160))}
             placeholder="e.g., Could this be related to my iron levels?"
-            className="h-12 flex-1 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none placeholder:text-muted-foreground/70 focus:border-primary"
+            className="h-12 flex-1 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none placeholder:text-muted-foreground/70 focus:border-primary"
           />
           <button
             type="submit"
             disabled={!draft.trim()}
-            className="flex h-12 shrink-0 items-center gap-1.5 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-40"
+            className="flex h-12 shrink-0 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-40"
           >
             <Plus className="size-4" aria-hidden="true" />
             Pin
@@ -367,14 +367,14 @@ export function Playbook() {
             {pinned.questions.map((q) => (
               <li
                 key={q}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-md border border-primary/20 bg-primary/5 px-4 py-2.5"
               >
                 <span className="text-sm font-semibold leading-snug">“{q}”</span>
                 <button
                   type="button"
                   onClick={() => removePin(q)}
                   aria-label={`Remove pinned question: ${q}`}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-coral/10 hover:text-coral"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
                 >
                   <Trash2 className="size-4" aria-hidden="true" />
                 </button>

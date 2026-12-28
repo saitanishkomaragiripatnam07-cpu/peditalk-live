@@ -290,7 +290,7 @@ export function CaseChallenge() {
                         setPicked(null)
                         setIndex((value) => value + 1)
                       }}
-                      className="h-12 rounded-full bg-foreground font-semibold text-background"
+                      className="h-12 rounded-full bg-primary font-semibold text-primary-foreground"
                     >
                       {index === cases.length - 1 ? 'See scorecard' : 'Next case'}
                     </motion.button>
