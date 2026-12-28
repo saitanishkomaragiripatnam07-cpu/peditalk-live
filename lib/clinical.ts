@@ -407,3 +407,224 @@ export function buildPortalMessage(data: PassData): string {
     'Educational summary only — not medical advice. In an emergency, call 911.',
   ].join('\n')
 }
+
+export type SoapNote = {
+  subjective: string
+  objective: string
+  assessment: string
+  plan: string
+  full: string
+}
+
+/** Clinician-ready SOAP note built from the family's intake data. */
+export function buildSoap(data: PassData): SoapNote {
+  const concerns = getAllConcerns(data)
+  const who = [data.patientName || 'Patient', data.age ? `age ${data.age}` : null, data.weight || null]
+    .filter(Boolean)
+    .join(', ')
+  const subjective = [
+    `${who}${data.relationship ? ` (${data.relationship})` : ''} reports ${concerns.join(', ') || 'a checkup concern'} for ${data.duration}${data.course ? `, ${data.course.toLowerCase()}` : ''}.`,
+    data.description ? `In their own words: ${data.description}` : null,
+    data.triggers ? `Worse with ${data.triggers}.` : null,
+    data.relievers ? `Relieved by ${data.relievers}.` : null,
+    data.medsTried ? `Home care tried: ${data.medsTried}.` : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const objective = [
+    data.temperature ? `Temperature: ${data.temperature}.` : 'Temperature: not measured.',
+    data.vitals ? `Vitals / habits: ${data.vitals}.` : null,
+    data.allergies ? `Known allergies: ${data.allergies}.` : 'Known allergies: none reported.',
+    data.conditions ? `Chronic conditions: ${data.conditions}.` : null,
+    data.redFlags?.length ? `Safety screening checked: ${data.redFlags.join(', ')}.` : 'Safety screening: no flags checked.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const urgency = getUrgencyMeta(data.severity, data.redFlags)
+  const assessment = [
+    `Patient-reported ${concerns.join(', ') || 'concern'} lasting ${data.duration}${data.course ? `, ${data.course.toLowerCase()}` : ''}.`,
+    `Reported urgency ${urgency.score}/10 (${urgency.level.toLowerCase()}).`,
+    data.visitGoal ? `Visit goal: ${data.visitGoal}.` : null,
+    'No diagnosis made — this is an educational visit-prep summary.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  const plan = [
+    data.triageChoice === '911'
+      ? 'Family selected: call 911 now.'
+      : data.triageChoice === 'nurse'
+        ? 'Family selected: call the nurse line today.'
+        : data.triageChoice === 'routine'
+          ? 'Family selected: routine visit.'
+          : null,
+    data.question ? `1) ${data.question}` : null,
+    data.extraQuestion ? `2) ${data.extraQuestion}` : null,
+    ...(data.pinnedQuestions ?? []).map((q, i) => `${i + (data.extraQuestion ? 3 : 2)}) ${q}`),
+    data.visitGoal ? `Goal: ${data.visitGoal}.` : null,
+    'Confirm diagnosis, treatment, and follow-up with the clinician.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return {
+    subjective,
+    objective,
+    assessment,
+    plan,
+    full: [
+      `SOAP — ${data.patientName || 'Patient'} · ${data.passId}`,
+      `S (Subjective): ${subjective}`,
+      `O (Objective): ${objective}`,
+      `A (Assessment): ${assessment}`,
+      `P (Plan): ${plan}`,
+    ].join('\n'),
+  }
+}
+
+export type TrajectoryTrend = 'Improving' | 'Stable' | 'Worsening' | 'Fluctuating' | 'Not specified'
+
+export type TrajectoryMilestone = {
+  label: string
+  detail: string
+  status: 'done' | 'current' | 'watch'
+}
+
+export type SymptomTrajectory = {
+  onset: string
+  duration: string
+  trend: TrajectoryTrend
+  severity: number
+  urgencyLevel: 'Low' | 'Moderate' | 'High'
+  milestones: TrajectoryMilestone[]
+}
+
+/** Structured onset, duration, severity trend, and milestone timeline. */
+export function buildTrajectory(data: PassData): SymptomTrajectory {
+  const urgency = getUrgencyMeta(data.severity, data.redFlags)
+  const course = (data.course ?? '').toLowerCase()
+  const trend: TrajectoryTrend = course.includes('worse')
+    ? 'Worsening'
+    : course.includes('improving') || course.includes('better')
+      ? 'Improving'
+      : course.includes('comes') || course.includes('goes')
+        ? 'Fluctuating'
+        : course.includes('same')
+          ? 'Stable'
+          : 'Not specified'
+
+  const milestones: TrajectoryMilestone[] = [
+    {
+      label: 'Symptom onset',
+      detail: data.duration ? `Started: ${data.duration}` : 'Onset not recorded',
+      status: 'done',
+    },
+  ]
+  if (data.temperature) {
+    milestones.push({ label: 'Temperature reading', detail: data.temperature, status: 'done' })
+  }
+  if (data.redFlags?.length) {
+    milestones.push({
+      label: 'Safety flags present',
+      detail: data.redFlags.join(', '),
+      status: hasHighRiskFlag(data.redFlags) ? 'watch' : 'done',
+    })
+  }
+  milestones.push({
+    label: 'Current status',
+    detail: data.course ? `${data.course} · impact ${urgency.score}/10` : `Impact ${urgency.score}/10`,
+    status: 'current',
+  })
+  milestones.push({
+    label: 'Next step',
+    detail:
+      urgency.level === 'High'
+        ? 'Same-day clinical review; call 911 for emergency signs.'
+        : urgency.level === 'Moderate'
+          ? 'Bring to the visit and mention the trend.'
+          : 'Discuss at the next scheduled visit.',
+    status: 'watch',
+  })
+
+  return {
+    onset: data.duration || 'Not recorded',
+    duration: data.duration || 'Not recorded',
+    trend,
+    severity: urgency.score,
+    urgencyLevel: urgency.level,
+    milestones,
+  }
+}
+
+export type FollowUpGroup = 'Red flags to watch' | 'Home care tracking' | 'When to call the pediatrician' | 'Next appointment'
+
+export type FollowUpTask = {
+  id: string
+  group: FollowUpGroup
+  label: string
+  detail?: string
+}
+
+/** Actionable follow-up checklist for parents and clinic staff. */
+export function buildFollowUpChecklist(data: PassData): FollowUpTask[] {
+  const tasks: FollowUpTask[] = [
+    {
+      id: 'er-signs',
+      group: 'Red flags to watch',
+      label: 'Go to the ER or call 911 for trouble breathing, blue lips, seizure, fainting, or a child who is hard to wake.',
+    },
+    {
+      id: 'urgent-signs',
+      group: 'Red flags to watch',
+      label: 'Call the clinic today for a fever in a baby under 3 months, worsening pain, or inability to keep fluids down.',
+    },
+  ]
+  if (data.redFlags?.length) {
+    tasks.push({
+      id: 'flagged',
+      group: 'Red flags to watch',
+      label: `Monitor the flagged signs: ${data.redFlags.join(', ')}.`,
+      detail: 'Return sooner if any sign gets worse or a new one appears.',
+    })
+  }
+  tasks.push(
+    {
+      id: 'hydration',
+      group: 'Home care tracking',
+      label: 'Track fluids: small, frequent sips; note urine output and wet diapers.',
+    },
+    {
+      id: 'medication',
+      group: 'Home care tracking',
+      label: data.medsTried
+        ? `Medication log: record each dose and time (last noted: ${data.medsTried}).`
+        : 'Medication log: record each dose, time, and response.',
+    },
+    {
+      id: 'temperature',
+      group: 'Home care tracking',
+      label: data.temperature
+        ? `Recheck temperature with the same method (last: ${data.temperature}).`
+        : 'Recheck temperature if the child feels warm.',
+    },
+    {
+      id: 'call-pcp',
+      group: 'When to call the pediatrician',
+      label: 'Call the pediatrician if symptoms are not improving after 48–72 hours, fever lasts more than 3 days, or the child stops eating or drinking.',
+    },
+    {
+      id: 'call-sooner',
+      group: 'When to call the pediatrician',
+      label: 'Call sooner if the trend moves from improving or stable to worsening.',
+    },
+    {
+      id: 'next-visit',
+      group: 'Next appointment',
+      label: 'Confirm the follow-up date, time, and clinic location.',
+      detail: 'Next appointment: ______________________  Provider: ______________________',
+    },
+  )
+  return tasks
+}

@@ -1,6 +1,6 @@
 'use client'
 
-import { buildSbar, getDosingReferences, parseAgeMonths } from './clinical'
+import { buildSbar, buildSoap, getDosingReferences, parseAgeMonths, type SoapNote } from './clinical'
 import { getAllConcerns, hasHighRiskFlag, type PassData } from './pass-types'
 import { getUrgencyMeta } from './share-link'
 import { buildSpanishSbar, translateKnown, translateText, type Language } from './spanish'
@@ -125,6 +125,44 @@ export function handoffSbarText(payload: HandoffPayload, lang: Language) {
     HANDOFF_DISCLAIMER,
   ]
   return lines.join('\n')
+}
+
+/** Convert a handoff payload back into PassData for clinical note builders. */
+export function handoffToPassData(payload: HandoffPayload): PassData {
+  return {
+    passId: payload.passId,
+    patientName: payload.patientName,
+    age: payload.age,
+    weight: payload.weight,
+    relationship: payload.relationship as PassData['relationship'],
+    concern: payload.concerns[0] || 'Checkup concern',
+    categories: payload.concerns,
+    description: payload.description,
+    duration: payload.duration,
+    course: payload.course,
+    temperature: payload.temperature,
+    medsTried: payload.medsTried,
+    allergies: payload.allergies,
+    conditions: payload.conditions,
+    vitals: payload.vitals,
+    redFlags: payload.redFlags,
+    severity: payload.urgency.score,
+    visitGoal: payload.visitGoal,
+    question: payload.question,
+    extraQuestion: payload.extraQuestion,
+    pinnedQuestions: payload.pinnedQuestions,
+    date: '',
+    time: '',
+  }
+}
+
+export function handoffSoap(payload: HandoffPayload): SoapNote {
+  return buildSoap(handoffToPassData(payload))
+}
+
+/** Plain-text SOAP note for pasting into a chart. */
+export function handoffSoapText(payload: HandoffPayload) {
+  return handoffSoap(payload).full
 }
 
 /** FHIR-style structured bundle for import into a chart or research pipeline (JSON download). */

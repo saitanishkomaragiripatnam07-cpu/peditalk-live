@@ -7,9 +7,9 @@ const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'PediTalk — Visit prep, made calm.',
+  title: 'PediTalk — Clinical visit intake and handoff',
   description:
-    'Write down what is going on, print a one-page sheet for the doctor, and keep photos and questions in one calm place. A simple visit-prep tool for parents and teens.',
+    'Build a structured pediatric visit intake with triage screening, SBAR/SOAP notes, symptom trajectory, and a printable provider handoff.',
   generator: 'v0.app',
   icons: {
     icon: [
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light',
-  themeColor: '#FBF8F2',
+  themeColor: '#F8FAFC',
   width: 'device-width',
   initialScale: 1,
 }

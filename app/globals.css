@@ -28,38 +28,38 @@
   --color-background: var(--background);
   --color-coral: var(--coral);
   --color-coral-foreground: var(--coral-foreground);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 1.75);
+  --radius-4xl: calc(var(--radius) * 2);
 }
 
 :root {
   color-scheme: light;
-  --background: #fbf8f2;
-  --foreground: #26332f;
-  --card: #fffdf9;
-  --card-foreground: #26332f;
-  --popover: #fffdf9;
-  --popover-foreground: #26332f;
-  --primary: #2f7d6e;
-  --primary-foreground: #fffdf9;
-  --secondary: #edf3ef;
-  --secondary-foreground: #26332f;
-  --muted: #f1ece2;
-  --muted-foreground: #5c6b66;
-  --accent: #e08a6f;
-  --accent-foreground: #26332f;
-  --coral: #d97757;
-  --coral-foreground: #fffdf9;
-  --destructive: #c94f3d;
-  --border: #e7e0d3;
-  --input: #e7e0d3;
-  --ring: #2f7d6e;
-  --radius: 1.25rem;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #f8fafc;
+  --secondary-foreground: #0f172a;
+  --muted: #f8fafc;
+  --muted-foreground: #475569;
+  --accent: #0f766e;
+  --accent-foreground: #ffffff;
+  --coral: #0f766e;
+  --coral-foreground: #ffffff;
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #0f766e;
+  --radius: 0.5rem;
 }
 
 @layer base {
@@ -69,24 +69,10 @@
   body {
     @apply bg-background text-foreground;
     -webkit-tap-highlight-color: transparent;
-    background-image: radial-gradient(circle at 12% 0%, rgba(47, 125, 110, 0.06), transparent 42%),
-      radial-gradient(circle at 100% 8%, rgba(224, 138, 111, 0.06), transparent 36%);
-    background-attachment: fixed;
+    background-image: none;
   }
   html {
     scroll-behavior: smooth;
-  }
-}
-
-/* Gentle screen change between tabs: fade + small slide up. */
-@keyframes view-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -99,14 +85,14 @@
   }
 }
 
-/* Crisp, professional single-page clinical handout printing */
+/* Print-only portal sheet (used by the pass printer). */
 .print-only-root {
   display: none;
 }
 
 @page {
   size: letter;
-  margin: 0.4in;
+  margin: 0.45in;
 }
 
 @media print {
@@ -114,16 +100,106 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
   }
 
   html,
   body {
     background: #ffffff !important;
-    color: #111827 !important;
+    color: #0f172a !important;
     margin: 0 !important;
     padding: 0 !important;
     height: auto !important;
     overflow: visible !important;
+    background-image: none !important;
+  }
+
+  /* Hide navigation, interactive chrome, copy controls, and sidebars. */
+  nav,
+  button,
+  .no-print,
+  .handoff-no-print,
+  .clinic-kit-no-print {
+    display: none !important;
+  }
+
+  header.site-header,
+  .guide-buddy,
+  .tour-overlay {
+    display: none !important;
+  }
+
+  a {
+    color: #0f172a !important;
+    text-decoration: none !important;
+  }
+
+  section,
+  article,
+  header,
+  footer,
+  tr,
+  .print-avoid-break,
+  .print-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /* Clinic handoff / pass sheets: white paper, crisp borders */
+  .print-sheet {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  .print-sheet *,
+  .handoff-print-root *,
+  .clinic-kit-root * {
+    border-color: #cbd5e1 !important;
+  }
+
+  .handoff-print-root,
+  .clinic-kit-root {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  .handoff-print-root main,
+  .clinic-kit-root main {
+    max-width: none !important;
+    padding: 0 !important;
+    gap: 0.5rem !important;
+  }
+
+  .handoff-print-root section,
+  .handoff-print-root header,
+  .handoff-print-root footer {
+    box-shadow: none !important;
+  }
+
+  .clinic-kit-card {
+    page-break-after: always;
+    break-after: page;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    border: 1px solid #0f172a !important;
+  }
+
+  .clinic-kit-card:last-child {
+    page-break-after: auto;
+    break-after: auto;
   }
 
   body.printing-pass #__next,
@@ -138,47 +214,5 @@
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .print-avoid-break {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  /* Clinic handoff viewer: clean 1–2 page print, no dark-mode ink waste */
-  .handoff-print-root {
-    background: #ffffff !important;
-    color: #111827 !important;
-  }
-  .handoff-no-print {
-    display: none !important;
-  }
-  .handoff-print-root section,
-  .handoff-print-root header {
-    box-shadow: none !important;
-    background: #ffffff !important;
-  }
-
-  /* Clinic kit tent cards */
-  .clinic-kit-root {
-    background: #ffffff !important;
-    padding: 0 !important;
-  }
-  .clinic-kit-no-print {
-    display: none !important;
-  }
-  .clinic-kit-card {
-    page-break-after: always;
-    break-after: page;
-    border-radius: 0.75rem !important;
-    background: #ffffff !important;
-  }
-  .clinic-kit-card:last-child {
-    page-break-after: auto;
-    break-after: auto;
   }
 }

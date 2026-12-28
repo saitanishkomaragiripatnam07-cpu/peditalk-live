@@ -52,9 +52,9 @@ export function getUrgencyMeta(severity?: number | null, redFlags?: string[]): U
       soft: 'bg-red-50 text-red-950 border-red-500/45',
       border: 'border-red-500',
       text: 'text-red-700',
-      accentHex: '#DC2626',
+      accentHex: '#B91C1C',
       softHex: '#FEF2F2',
-      borderHex: '#DC2626',
+      borderHex: '#B91C1C',
     }
   }
   if (score >= 4) {
@@ -69,9 +69,9 @@ export function getUrgencyMeta(severity?: number | null, redFlags?: string[]): U
       soft: 'bg-amber-50 text-amber-950 border-amber-500/50',
       border: 'border-amber-500',
       text: 'text-amber-800',
-      accentHex: '#D97706',
+      accentHex: '#B45309',
       softHex: '#FFFBEB',
-      borderHex: '#D97706',
+      borderHex: '#B45309',
     }
   }
   return {
@@ -85,9 +85,9 @@ export function getUrgencyMeta(severity?: number | null, redFlags?: string[]): U
     soft: 'bg-emerald-50 text-emerald-950 border-primary/45',
     border: 'border-primary',
     text: 'text-primary',
-    accentHex: '#059669',
-    softHex: '#ECFDF5',
-    borderHex: '#059669',
+    accentHex: '#0F766E',
+    softHex: '#F0FDFA',
+    borderHex: '#0F766E',
   }
 }
 
