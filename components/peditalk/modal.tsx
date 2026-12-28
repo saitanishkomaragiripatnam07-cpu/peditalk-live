@@ -1,8 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-import { SPRING } from '@/lib/motion'
 
 export function Modal({
   open,
@@ -31,31 +29,22 @@ export function Modal({
     }
   }, [open, onClose])
 
+  if (!open) return null
+
   return (
-    <AnimatePresence>
-      {open ? (
-        <motion.div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-foreground/40 p-3 backdrop-blur-sm sm:items-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-        >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={labelledBy}
-            initial={{ opacity: 0, y: 28, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.98 }}
-            transition={SPRING}
-            onClick={(event) => event.stopPropagation()}
-            className={`max-h-[90vh] w-full overflow-y-auto rounded-[2rem] border border-border bg-card p-6 shadow-2xl shadow-foreground/20 sm:p-8 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
-          >
-            {children}
-          </motion.div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0F172A]/50 p-3 sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        onClick={(event) => event.stopPropagation()}
+        className={`max-h-[90vh] w-full overflow-y-auto rounded-md border border-border bg-white p-6 sm:p-8 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
+      >
+        {children}
+      </div>
+    </div>
   )
 }
