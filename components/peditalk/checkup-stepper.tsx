@@ -56,6 +56,7 @@ import { ClinicalTransition } from './clinical-transition'
 import { ProfileContextBar } from './profile-context-bar'
 import { ProfileGate } from './profile-gate'
 import { ToolTabs } from './tool-tabs'
+import { PassMetricsStrip } from './plugins/plugin-primitives'
 import { TriageRedFlagPlugin } from './plugins/triage-red-flag-plugin'
 import { DosingTimerPlugin } from './plugins/dosing-timer-plugin'
 import { EhrClipboardPlugin } from './plugins/ehr-clipboard-plugin'
@@ -1791,11 +1792,15 @@ export function CheckupStepper() {
                 </p>
               </div>
 
-              <ProfileContextBar profile={contextProfile} onSwitch={requestSwitch} className="w-full max-w-3xl" />
+              <ProfileContextBar profile={contextProfile} onSwitch={requestSwitch} className="w-full max-w-4xl" />
 
-              <div className="flex w-full max-w-3xl flex-col gap-3">
+              <div className="flex w-full max-w-4xl flex-col gap-3">
                 <ModeToggle mode={careMode} onChange={setCareMode} className="self-center" />
                 <ReadinessMeter data={pass} onJump={jumpToReadiness} />
+              </div>
+
+              <div className="w-full max-w-4xl overflow-hidden rounded-md border border-[#E2E8F0] bg-white">
+                <PassMetricsStrip data={pass} className="border-y-0" />
               </div>
 
               <div className="flex w-full max-w-3xl justify-center">
@@ -1815,14 +1820,14 @@ export function CheckupStepper() {
               </div>
 
               {/* Triage & red-flag engine */}
-              <div className="w-full max-w-3xl">
+              <div className="w-full max-w-4xl">
                 <TriageRedFlagPlugin data={pass} />
               </div>
 
               {/* Deep clinical drawers tucked into tabs */}
               {clinicalTabs.length > 0 && (
                 <ToolTabs
-                  className="w-full max-w-3xl"
+                  className="w-full max-w-4xl"
                   label="Clinical tools"
                   tabs={clinicalTabs}
                   defaultId={careMode === 'clinician' ? 'sbar-soap' : 'trajectory'}

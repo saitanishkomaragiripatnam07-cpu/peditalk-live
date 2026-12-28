@@ -49,15 +49,20 @@ export function ClinicKit() {
         steps={['Loading clinic kit settings', 'Formatting printable cards', 'Ready to print']}
         onDone={() => setEntering(false)}
       />
-      {/* Print-only clinical header */}
-      <header className="hidden print:block print:border-b print:border-[#0F172A] print:pb-2">
-        <p className="text-sm font-extrabold text-[#0F172A]">
-          PediTalk Clinical Handoff / Intake Summary — Waiting-Room Clinic Kit
-        </p>
-        <p className="font-mono text-[10px] text-[#475569]">
-          Printed {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-          {clinic.trim() ? ` · ${clinic.trim()}` : ''}
-        </p>
+      {/* Formal print-only clinic header */}
+      <header className="hidden print:block">
+        <div className="flex items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-3">
+          <div>
+            <p className="text-[15px] font-extrabold uppercase tracking-[0.06em] text-[#0F172A]">
+              Pediatric Clinical Handoff — Waiting-Room Intake Kit
+            </p>
+            <p className="mt-1 font-mono text-[10px] font-bold text-[#0F172A]">
+              Printed {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+              {clinic.trim() ? ` · ${clinic.trim()}` : ''}
+            </p>
+          </div>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#0F172A]">PediTalk Clinic Kit</p>
+        </div>
       </header>
 
       {/* Controls (hidden in print) */}
@@ -144,11 +149,11 @@ export function ClinicKit() {
               </span>
             </div>
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Before your visit</p>
+              <p className="clinic-kit-no-print font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Before your visit</p>
               <h2 className="mt-1 text-balance text-2xl font-extrabold leading-tight tracking-tight text-foreground">
                 Scan to build a structured Checkup Pass
               </h2>
-              <p className="mx-auto mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-muted-foreground">
+              <p className="clinic-kit-no-print mx-auto mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-muted-foreground">
                 List symptoms, meds, allergies, and your top question. Print a one-page clinical sheet or share a
                 bilingual summary with your doctor. Free in any browser. Guest Mode, no account needed.
               </p>
@@ -166,7 +171,7 @@ export function ClinicKit() {
                 <span className="font-mono text-[11px] text-muted-foreground">mypeditalk.com</span>
               </p>
             </div>
-            <p className="flex max-w-md items-start gap-1.5 text-[10px] leading-snug text-muted-foreground">
+            <p className="clinic-kit-no-print flex max-w-md items-start gap-1.5 text-[10px] leading-snug text-muted-foreground">
               <Stethoscope className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
               Educational visit-prep tool only. Not medical advice or diagnosis. In an emergency, call 911. PediTalk is
               not a HIPAA-certified EHR portal and does not connect to your clinic&apos;s medical record.
@@ -179,6 +184,11 @@ export function ClinicKit() {
           </article>
         ))}
       </main>
+      <footer className="mt-3 hidden border-t border-[#CBD5E1] pt-2 print:block">
+        <p className="text-[8.5px] leading-snug text-[#475569]">
+          Clinical intake summary prepared by caregiver/patient; verify all dosing and triage decisions with licensed clinician.
+        </p>
+      </footer>
     </div>
   )
 }

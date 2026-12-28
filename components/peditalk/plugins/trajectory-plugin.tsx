@@ -6,6 +6,7 @@ import { buildTrajectory, type TrajectoryTrend } from '@/lib/clinical'
 import type { PassData } from '@/lib/pass-types'
 import { trajectoryMilestones } from '@/components/peditalk/trajectory-sparkline'
 import { cn } from '@/lib/utils'
+import { Metric, PluginHeader, PluginShell } from './plugin-primitives'
 
 const TREND_OPTIONS: TrajectoryTrend[] = ['Improving', 'Stable', 'Worsening', 'Fluctuating']
 
@@ -91,31 +92,43 @@ export function TrajectoryPlugin({
   ]
 
   return (
-    <section
-      aria-label="Interactive symptom trajectory"
-      className={cn('print-avoid-break overflow-hidden rounded-md border border-[#E2E8F0] bg-white', className)}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-        <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">
-            <Activity className="size-4 text-[#0F766E]" aria-hidden="true" />
-            Symptom Trajectory &amp; Sparkline
-          </h3>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">
-            Onset → peak → current · event markers
-          </p>
-        </div>
-        <span
-          className={cn(
-            'inline-flex items-center rounded border px-2 py-0.5 text-xs font-bold transition-colors duration-200 ease-out',
-            TREND_STYLES[trend] ?? TREND_STYLES['Not specified'],
-          )}
-        >
-          {trend}
-        </span>
-      </div>
+    <PluginShell label="Interactive symptom trajectory" className={cn('print-avoid-break', className)}>
+      <PluginHeader
+        icon={<Activity className="size-5" />}
+        title="Symptom Trajectory & Sparkline"
+        subtitle="Onset → peak → current · event markers"
+        right={
+          <span
+            className={cn(
+              'inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-bold transition-colors duration-200 ease-out',
+              TREND_STYLES[trend] ?? TREND_STYLES['Not specified'],
+            )}
+          >
+            {trend}
+          </span>
+        }
+      />
 
-      <div className="flex flex-wrap gap-1.5 border-b border-[#F1F5F9] px-4 py-2 no-print" role="group" aria-label="Select severity trend">
+      <dl className="grid grid-cols-2 gap-px border-b border-[#E2E8F0] bg-[#E2E8F0] sm:grid-cols-4">
+        <div className="bg-white px-5 py-4">
+          <Metric label="Onset severity" value={`${onset}/10`} />
+        </div>
+        <div className="bg-white px-5 py-4">
+          <Metric label="Peak severity" value={`${peak}/10`} tone={trend === 'Worsening' ? 'danger' : 'default'} />
+        </div>
+        <div className="bg-white px-5 py-4">
+          <Metric label="Current severity" value={`${nowValue}/10`} tone="teal" />
+        </div>
+        <div className="bg-white px-5 py-4">
+          <Metric label="Impact score" value={`${trajectory.severity}/10`} hint={trajectory.urgencyLevel} />
+        </div>
+      </dl>
+
+      <div
+        className="no-print flex flex-wrap gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4 sm:px-6"
+        role="group"
+        aria-label="Select severity trend"
+      >
         {TREND_OPTIONS.map((option) => {
           const selected = trend === option
           return (
@@ -125,7 +138,7 @@ export function TrajectoryPlugin({
               onClick={() => pickTrend(option)}
               aria-pressed={selected}
               className={cn(
-                'rounded border px-2 py-0.5 text-[11px] font-bold transition-colors duration-150 ease-out',
+                'rounded-md border px-3 py-1.5 text-xs font-bold transition-colors duration-150 ease-out',
                 selected
                   ? 'border-[#0F766E] bg-[#0F766E] text-white'
                   : 'border-[#E2E8F0] bg-white text-[#475569] hover:border-[#0F766E] hover:text-[#0F766E]',
@@ -137,7 +150,7 @@ export function TrajectoryPlugin({
         })}
       </div>
 
-      <div className="px-4 py-3">
+      <div className="px-5 py-5 sm:px-6">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full"
@@ -173,17 +186,17 @@ export function TrajectoryPlugin({
             </g>
           ))}
         </svg>
-        <p className="mt-0.5 text-[10.5px] font-medium text-[#475569]">
+        <p className="mt-2 text-xs font-semibold text-[#475569]">
           {trajectory.onset} · impact {trajectory.severity}/10 ({trajectory.urgencyLevel})
         </p>
       </div>
 
-      <div className="grid gap-2 border-t border-[#F1F5F9] px-4 py-3 sm:grid-cols-3 no-print">
+      <div className="no-print grid gap-4 border-t border-[#E2E8F0] px-5 py-5 sm:grid-cols-3 sm:px-6">
         {sliders.map((slider) => (
-          <label key={slider.key} className="flex flex-col gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#475569]">
-            <span className="flex items-center justify-between">
+          <label key={slider.key} className="flex flex-col gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#475569]">
+            <span className="flex items-center justify-between gap-2">
               {slider.label} severity
-              <span className="font-mono text-[11px] tabular-nums text-[#0F172A]">{slider.value}/10</span>
+              <span className="font-mono text-sm tabular-nums text-[#0F172A]">{slider.value}/10</span>
             </span>
             <input
               type="range"
@@ -199,17 +212,17 @@ export function TrajectoryPlugin({
         ))}
       </div>
 
-      <div className="border-t border-[#F1F5F9] px-4 py-2.5">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">Event markers</p>
-        <ol className="mt-1.5 flex flex-col divide-y divide-[#F1F5F9]">
+      <div className="border-t border-[#E2E8F0] px-5 py-5 sm:px-6">
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#475569]">Event markers</p>
+        <ol className="mt-2 flex flex-col divide-y divide-[#E2E8F0] border-y border-[#E2E8F0]">
           {markers.map((marker, index) => (
-            <li key={`${marker}-${index}`} className="flex items-center gap-2.5 py-1.5 text-xs font-semibold text-[#0F172A]">
-              <span className="font-mono text-[10px] font-bold tabular-nums text-[#0F766E]">{String(index + 1).padStart(2, '0')}</span>
+            <li key={`${marker}-${index}`} className="flex items-center gap-3 py-3 text-sm font-semibold text-[#0F172A]">
+              <span className="font-mono text-xs font-bold tabular-nums text-[#0F766E]">{String(index + 1).padStart(2, '0')}</span>
               {marker}
             </li>
           ))}
         </ol>
       </div>
-    </section>
+    </PluginShell>
   )
 }

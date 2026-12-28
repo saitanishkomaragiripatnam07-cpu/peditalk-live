@@ -167,6 +167,35 @@
     page-break-before: always;
   }
 
+  /* Formal clinical handoff form: crisp table rules, clean page breaks */
+  .peditalk-handoff-form {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .peditalk-handoff-form section,
+  .peditalk-handoff-form header,
+  .peditalk-handoff-form footer {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .peditalk-handoff-form section {
+    border-width: 0 !important;
+  }
+
+  .peditalk-handoff-form table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  .peditalk-handoff-form th,
+  .peditalk-handoff-form td {
+    background: #ffffff !important;
+  }
+
   /* Clinic handoff / pass sheets: white paper, crisp borders */
   .print-sheet {
     background: #ffffff !important;

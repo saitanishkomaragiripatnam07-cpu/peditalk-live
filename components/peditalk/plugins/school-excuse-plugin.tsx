@@ -6,6 +6,7 @@ import { getAllConcerns } from '@/lib/pass-types'
 import type { PassData } from '@/lib/pass-types'
 import { roleLabel } from '@/lib/family-profiles'
 import { cn } from '@/lib/utils'
+import { Metric, PluginHeader, PluginShell } from './plugin-primitives'
 
 export function buildSchoolExcuseNote(data: PassData, handoffCode?: string): string {
   const code = handoffCode || data.passId
@@ -98,45 +99,54 @@ export function SchoolExcusePlugin({
   }
 
   const actionClass =
-    'inline-flex h-8 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[11px] font-bold text-[#0F172A] transition-colors duration-150 ease-out hover:border-[#0F766E] hover:text-[#0F766E]'
+    'inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A] transition-colors duration-150 ease-out hover:border-[#0F766E] hover:text-[#0F766E]'
 
   return (
-    <section
-      aria-label="School or daycare excuse and return draft"
-      className={cn('print-avoid-break overflow-hidden rounded-md border border-[#E2E8F0] bg-white', className)}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-        <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">
-            <GraduationCap className="size-4 text-[#0F766E]" aria-hidden="true" />
-            School / Daycare Excuse &amp; Return Draft
-          </h3>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">
-            Tied to {data.patientName || 'profile'} · handoff code {code}
-          </p>
+    <PluginShell label="School or daycare excuse and return draft" className={cn('print-avoid-break', className)}>
+      <PluginHeader
+        icon={<GraduationCap className="size-5" />}
+        title="School / Daycare Excuse & Return Draft"
+        subtitle={`Tied to ${data.patientName || 'profile'} · handoff code ${code}`}
+        right={
+          <div className="no-print flex flex-wrap items-center gap-1.5">
+            <button type="button" onClick={copy} aria-live="polite" className={actionClass}>
+              {copied ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+              {copied ? 'Note copied' : 'Copy note'}
+            </button>
+            <button type="button" onClick={download} className={actionClass}>
+              <Download className="size-3.5" aria-hidden="true" />
+              Download .txt
+            </button>
+            <button type="button" onClick={() => window.print()} className={actionClass}>
+              <Printer className="size-3.5" aria-hidden="true" />
+              Print
+            </button>
+          </div>
+        }
+      />
+
+      <dl className="grid grid-cols-2 gap-px border-b border-[#E2E8F0] bg-[#E2E8F0] sm:grid-cols-4">
+        <div className="bg-white px-5 py-4">
+          <Metric label="Patient" value={data.patientName || 'Not given'} />
         </div>
-        <div className="no-print flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={copy} aria-live="polite" className={actionClass}>
-            {copied ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-            {copied ? 'Note copied' : 'Copy note'}
-          </button>
-          <button type="button" onClick={download} className={actionClass}>
-            <Download className="size-3.5" aria-hidden="true" />
-            Download .txt
-          </button>
-          <button type="button" onClick={() => window.print()} className={actionClass}>
-            <Printer className="size-3.5" aria-hidden="true" />
-            Print
-          </button>
+        <div className="bg-white px-5 py-4">
+          <Metric label="Age" value={data.age || '—'} />
         </div>
-      </div>
+        <div className="bg-white px-5 py-4">
+          <Metric label="Weight" value={data.weight || '—'} />
+        </div>
+        <div className="bg-white px-5 py-4">
+          <Metric label="Handoff code" value={code} tone="teal" />
+        </div>
+      </dl>
+
       <textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
         rows={13}
         aria-label="Editable school or daycare excuse and return note"
-        className="block w-full resize-y bg-white px-4 py-3 font-mono text-[11px] leading-relaxed text-[#0F172A] outline-none print:resize-none"
+        className="block w-full resize-y bg-white px-5 py-5 font-mono text-xs leading-relaxed text-[#0F172A] outline-none print:resize-none sm:px-6"
       />
-    </section>
+    </PluginShell>
   )
 }

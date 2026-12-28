@@ -5,10 +5,10 @@ import { AlertTriangle, Clock, Pill, RotateCcw, ShieldAlert } from 'lucide-react
 import { getDosingReferences, parseWeight } from '@/lib/clinical'
 import type { PassData } from '@/lib/pass-types'
 import { cn } from '@/lib/utils'
+import { Metric, PluginHeader, PluginShell } from './plugin-primitives'
 
 const APAP_MIN_INTERVAL_MIN = 240 // 4 hours
 const IBU_MIN_INTERVAL_MIN = 360 // 6 hours
-const DAY_MS = 24 * 60 * 60 * 1000
 
 const COMBO_PATTERN = /cold|flu|nyquil|dayquil|theraflu|multi[- ]?symptom|combo|cough syrup|decongestant|sudafed|orajel|benzocaine|tylenol cold|advil cold|motrin cold/i
 
@@ -35,7 +35,7 @@ function fromLocalInput(value: string): number | null {
 }
 
 function agoLabel(ms: number | null, now: number): string {
-  if (!ms) return 'not logged'
+  if (!ms) return 'Not logged'
   const diff = Math.max(0, now - ms)
   const totalMin = Math.floor(diff / 60000)
   const h = Math.floor(totalMin / 60)
@@ -46,7 +46,7 @@ function agoLabel(ms: number | null, now: number): string {
 }
 
 function intervalStatus(lastAt: number | null, intervalMin: number, now: number) {
-  if (!lastAt) return { blocked: false, label: 'No dose logged — confirm the dose first.', wait: '' }
+  if (!lastAt) return { blocked: false, label: 'No dose logged — confirm the dose first.' }
   const elapsedMin = Math.floor(Math.max(0, now - lastAt) / 60000)
   if (elapsedMin < intervalMin) {
     const left = intervalMin - elapsedMin
@@ -55,10 +55,9 @@ function intervalStatus(lastAt: number | null, intervalMin: number, now: number)
     return {
       blocked: true,
       label: `Too soon — do not redose for ${h > 0 ? `${h}h ` : ''}${m}m`,
-      wait: `${h > 0 ? `${h}h ` : ''}${m}m`,
     }
   }
-  return { blocked: false, label: 'Minimum interval reached — next dose window is open.', wait: '' }
+  return { blocked: false, label: 'Minimum interval reached — next dose window is open.' }
 }
 
 /**
@@ -111,7 +110,7 @@ export function DosingTimerPlugin({
     }
   }
 
-  const { weight, references } = useMemo(() => getDosingReferences(data.weight), [data.weight])
+  const { references } = useMemo(() => getDosingReferences(data.weight), [data.weight])
   const parsed = useMemo(() => parseWeight(data.weight), [data.weight])
   const missingWeight = !parsed.kg
 
@@ -123,31 +122,81 @@ export function DosingTimerPlugin({
   const apapRef = references.find((ref) => /acetaminophen/i.test(ref.drug))
   const ibuRef = references.find((ref) => /ibuprofen/i.test(ref.drug))
 
+  const drugs = [
+    {
+      key: 'apap',
+      name: 'Acetaminophen (Tylenol)',
+      rule: '10–15 mg/kg per dose · every 4–6 hours · max 75 mg/kg/day (under 4000 mg)',
+      ref: apapRef,
+      lastAt: log.apapAt,
+      status: apapStatus,
+      label: 'Last acetaminophen dose',
+      inputLabel: 'Last acetaminophen dose date and time',
+      onInput: (value: string) => persist({ ...log, apapAt: fromLocalInput(value) }),
+      onNow: () => persist({ ...log, apapAt: Date.now() }),
+    },
+    {
+      key: 'ibu',
+      name: 'Ibuprofen (Advil / Motrin)',
+      rule: '5–10 mg/kg per dose · every 6–8 hours · max 40 mg/kg/day (under 4000 mg)',
+      ref: ibuRef,
+      lastAt: log.ibuAt,
+      status: ibuStatus,
+      label: 'Last ibuprofen dose',
+      inputLabel: 'Last ibuprofen dose date and time',
+      onInput: (value: string) => persist({ ...log, ibuAt: fromLocalInput(value) }),
+      onNow: () => persist({ ...log, ibuAt: Date.now() }),
+    },
+  ]
+
   return (
-    <section
-      aria-label="Weight-based dosing and dose timer"
-      className={cn('print-avoid-break overflow-hidden rounded-md border border-[#E2E8F0] bg-white', className)}
+    <PluginShell
+      label="Weight-based dosing and dose timer"
+      className={cn('print-avoid-break', className)}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-        <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[#0F172A]">
-            <Pill className="size-4 text-[#0F766E]" aria-hidden="true" />
-            Weight-Based Dosing &amp; Dose Timer
-          </h3>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">
-            mg/kg reference · minimum-interval timer · duplicate-ingredient check
-          </p>
+      <PluginHeader
+        icon={<Pill className="size-5" />}
+        title="Weight-Based Dosing & Dose Timer"
+        subtitle="mg/kg reference · minimum-interval timer · duplicate-ingredient check"
+        right={
+          <span className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 font-mono text-[11px] font-bold tabular-nums text-[#0F172A]">
+            {parsed.lbs && parsed.kg
+              ? `${parsed.lbs} lbs · ${parsed.kg} kg${parsed.assumedUnit ? ` (assumed ${parsed.assumedUnit})` : ''}`
+              : 'No weight on profile'}
+          </span>
+        }
+      />
+
+      <dl className="grid grid-cols-1 gap-px border-b border-[#E2E8F0] bg-[#E2E8F0] sm:grid-cols-3">
+        <div className="bg-white px-5 py-4">
+          <Metric
+            label="Profile weight"
+            value={parsed.kg ? `${parsed.kg} kg` : 'Missing'}
+            hint={parsed.lbs ? `${parsed.lbs} lbs` : 'Add weight for mg/kg ranges'}
+            tone={parsed.kg ? 'teal' : 'warning'}
+          />
         </div>
-        <span className="font-mono text-[10px] font-bold tabular-nums text-[#475569]">
-          {parsed.lbs && parsed.kg
-            ? `${parsed.lbs} lbs · ${parsed.kg} kg${parsed.assumedUnit ? ` (assumed ${parsed.assumedUnit})` : ''}`
-            : 'No weight on profile'}
-        </span>
-      </div>
+        <div className="bg-white px-5 py-4">
+          <Metric
+            label="Time since acetaminophen"
+            value={hydrated ? agoLabel(log.apapAt, now) : '—'}
+            hint={hydrationHint(log.apapAt, hydrated)}
+            tone={apapStatus.blocked ? 'danger' : 'default'}
+          />
+        </div>
+        <div className="bg-white px-5 py-4">
+          <Metric
+            label="Time since ibuprofen"
+            value={hydrated ? agoLabel(log.ibuAt, now) : '—'}
+            hint={hydrationHint(log.ibuAt, hydrated)}
+            tone={ibuStatus.blocked ? 'danger' : 'default'}
+          />
+        </div>
+      </dl>
 
       {missingWeight && (
-        <div role="alert" className="flex items-start gap-2 border-b border-[#FDE68A] bg-[#FFFBEB] px-4 py-2.5 text-xs font-semibold text-[#78350F]">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+        <div role="alert" className="flex items-start gap-2.5 border-b border-[#FDE68A] bg-[#FFFBEB] px-5 py-4 text-sm font-semibold text-[#78350F] sm:px-6">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[#B45309]" aria-hidden="true" />
           <p>
             Weight is missing. Add the child&apos;s weight in the active profile or Step 1 to calculate mg/kg reference ranges.
             Do not estimate a dose without a weight — confirm with the pharmacist or MD.
@@ -156,8 +205,8 @@ export function DosingTimerPlugin({
       )}
 
       {comboRisk && (
-        <div role="alert" className="flex items-start gap-2 border-b border-[#FCA5A5] bg-[#FEF2F2] px-4 py-2.5 text-xs font-semibold text-[#7F1D1D]">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+        <div role="alert" className="flex items-start gap-2.5 border-b border-[#FCA5A5] bg-[#FEF2F2] px-5 py-4 text-sm font-semibold text-[#7F1D1D] sm:px-6">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0 text-[#B91C1C]" aria-hidden="true" />
           <p>
             Duplicate-ingredient risk: a multi-ingredient cold/flu product may already contain acetaminophen or ibuprofen.
             Check every active product label and confirm with the pharmacist or MD before giving another dose.
@@ -165,124 +214,85 @@ export function DosingTimerPlugin({
         </div>
       )}
 
-      <div className="flex flex-col divide-y divide-[#F1F5F9]">
-        {/* Acetaminophen */}
-        <div className="px-4 py-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-bold text-[#0F172A]">Acetaminophen (Tylenol)</p>
-            <p className="font-mono text-sm font-bold tabular-nums text-[#0F766E]">
-              {apapRef ? apapRef.doseRange : missingWeight ? 'Add weight for mg/kg range' : '—'}
-            </p>
-          </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-[#475569]">
-            10–15 mg/kg per dose · every 4–6 hours · max 75 mg/kg/day (under 4000 mg)
-          </p>
-          {apapRef && (
-            <>
-              <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">{apapRef.volumeRange}</p>
-              <p className="text-[11px] font-medium leading-relaxed text-[#475569]">{apapRef.maxDaily}</p>
-            </>
-          )}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2">
-            <div className="text-xs font-semibold text-[#0F172A]">
-              <p className="flex items-center gap-1.5">
-                <Clock className="size-3.5 text-[#0F766E]" aria-hidden="true" />
-                Last Acetaminophen: <span className="tabular-nums">{hydrated ? agoLabel(log.apapAt, now) : 'loading…'}</span>
-              </p>
-              <p className={cn('mt-0.5 text-[11px] font-bold', apapStatus.blocked ? 'text-[#B91C1C]' : 'text-[#0F766E]')}>
-                {hydrated ? apapStatus.label : ''}
+      <div className="flex flex-col divide-y divide-[#E2E8F0]">
+        {drugs.map((drug) => (
+          <div key={drug.key} className="px-5 py-5 sm:px-6 sm:py-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h4 className="text-lg font-bold tracking-tight text-[#0F172A]">{drug.name}</h4>
+              <p className="font-mono text-xl font-extrabold tabular-nums text-[#0F766E] sm:text-2xl">
+                {drug.ref ? drug.ref.doseRange : missingWeight ? 'Add weight for mg/kg range' : '—'}
               </p>
             </div>
-            <div className="no-print flex flex-wrap items-center gap-1.5">
-              <input
-                type="datetime-local"
-                value={toLocalInput(log.apapAt)}
-                onChange={(event) => persist({ ...log, apapAt: fromLocalInput(event.target.value) })}
-                aria-label="Last acetaminophen dose date and time"
-                className="h-8 rounded-md border border-[#E2E8F0] bg-white px-2 text-[11px] font-semibold text-[#0F172A] outline-none focus:border-[#0F766E]"
-              />
-              <button
-                type="button"
-                onClick={() => persist({ ...log, apapAt: Date.now() })}
-                className="h-8 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[11px] font-bold text-[#0F172A] hover:border-[#0F766E] hover:text-[#0F766E]"
-              >
-                Log now
-              </button>
-            </div>
-          </div>
-        </div>
+            <p className="mt-1 text-sm font-semibold text-[#475569]">{drug.rule}</p>
+            {drug.ref && (
+              <p className="mt-2 text-sm font-semibold text-[#0F172A]">
+                {drug.ref.volumeRange}
+                <span className="block text-xs font-medium text-[#475569]">{drug.ref.maxDaily}</span>
+              </p>
+            )}
 
-        {/* Ibuprofen */}
-        <div className="px-4 py-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-bold text-[#0F172A]">Ibuprofen (Advil / Motrin)</p>
-            <p className="font-mono text-sm font-bold tabular-nums text-[#0F766E]">
-              {ibuRef ? ibuRef.doseRange : missingWeight ? 'Add weight for mg/kg range' : '—'}
-            </p>
-          </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-[#475569]">
-            5–10 mg/kg per dose · every 6–8 hours · max 40 mg/kg/day (under 4000 mg)
-          </p>
-          {ibuRef && (
-            <>
-              <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">{ibuRef.volumeRange}</p>
-              <p className="text-[11px] font-medium leading-relaxed text-[#475569]">{ibuRef.maxDaily}</p>
-            </>
-          )}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2">
-            <div className="text-xs font-semibold text-[#0F172A]">
-              <p className="flex items-center gap-1.5">
-                <Clock className="size-3.5 text-[#0F766E]" aria-hidden="true" />
-                Last Ibuprofen: <span className="tabular-nums">{hydrated ? agoLabel(log.ibuAt, now) : 'loading…'}</span>
-              </p>
-              <p className={cn('mt-0.5 text-[11px] font-bold', ibuStatus.blocked ? 'text-[#B91C1C]' : 'text-[#0F766E]')}>
-                {hydrated ? ibuStatus.label : ''}
-              </p>
-            </div>
-            <div className="no-print flex flex-wrap items-center gap-1.5">
-              <input
-                type="datetime-local"
-                value={toLocalInput(log.ibuAt)}
-                onChange={(event) => persist({ ...log, ibuAt: fromLocalInput(event.target.value) })}
-                aria-label="Last ibuprofen dose date and time"
-                className="h-8 rounded-md border border-[#E2E8F0] bg-white px-2 text-[11px] font-semibold text-[#0F172A] outline-none focus:border-[#0F766E]"
-              />
-              <button
-                type="button"
-                onClick={() => persist({ ...log, ibuAt: Date.now() })}
-                className="h-8 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[11px] font-bold text-[#0F172A] hover:border-[#0F766E] hover:text-[#0F766E]"
-              >
-                Log now
-              </button>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-[#E2E8F0] pt-4">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#475569]">{drug.label}</p>
+                <p className="mt-1 flex items-center gap-2 text-2xl font-extrabold leading-none tabular-nums text-[#0F172A]">
+                  <Clock className="size-5 shrink-0 text-[#0F766E]" aria-hidden="true" />
+                  {hydrated ? agoLabel(drug.lastAt, now) : '—'}
+                </p>
+                <p className={cn('mt-1.5 text-xs font-bold', drug.status.blocked ? 'text-[#B91C1C]' : 'text-[#0F766E]')}>
+                  {hydrated ? drug.status.label : ''}
+                </p>
+              </div>
+              <div className="no-print flex flex-wrap items-center gap-2">
+                <input
+                  type="datetime-local"
+                  value={toLocalInput(drug.lastAt)}
+                  onChange={(event) => drug.onInput(event.target.value)}
+                  aria-label={drug.inputLabel}
+                  className="h-9 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-[#0F172A] outline-none focus:border-[#0F766E]"
+                />
+                <button
+                  type="button"
+                  onClick={drug.onNow}
+                  className="h-9 rounded-md border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A] hover:border-[#0F766E] hover:text-[#0F766E]"
+                >
+                  Log now
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
-        <div className="no-print flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#0F172A]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4 sm:px-6">
+        <div className="no-print flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
             <input
               type="checkbox"
               checked={log.comboGiven}
               onChange={(event) => persist({ ...log, comboGiven: event.target.checked })}
-              className="size-3.5 accent-[#0F766E]"
+              className="size-4 accent-[#0F766E]"
             />
             Multi-ingredient cold/cough product also given
           </label>
           <button
             type="button"
             onClick={() => persist({ apapAt: null, ibuAt: null, comboGiven: false })}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#475569] hover:text-[#0F766E]"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#475569] hover:text-[#0F766E]"
           >
-            <RotateCcw className="size-3" aria-hidden="true" />
+            <RotateCcw className="size-3.5" aria-hidden="true" />
             Reset timers
           </button>
         </div>
-        <p className="text-[10.5px] font-bold leading-snug text-[#7F1D1D]">
+        <p className="text-xs font-bold leading-snug text-[#7F1D1D]">
           Pharmacist / MD confirmation required. Educational reference only — not a prescription. Do not exceed the max daily dose or redose before the minimum interval.
         </p>
       </div>
-    </section>
+    </PluginShell>
   )
+}
+
+function hydrationHint(ms: number | null, hydrated: boolean): string | undefined {
+  if (!hydrated) return undefined
+  if (!ms) return 'No dose logged'
+  return new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }

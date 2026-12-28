@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Check, Copy, Download, Printer } from 'lucide-react'
+import { Check, ClipboardList, Copy, Download, Printer } from 'lucide-react'
 import { buildFullIntakeText, buildSbar, buildSoap } from '@/lib/clinical'
 import type { PassData } from '@/lib/pass-types'
 import { cn } from '@/lib/utils'
+import { PluginHeader, PluginShell } from './plugin-primitives'
 
 async function writeClipboard(text: string) {
   if (navigator.clipboard?.writeText) {
@@ -22,7 +23,7 @@ async function writeClipboard(text: string) {
   document.body.removeChild(area)
 }
 
-const SECTION_LABEL = 'font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]'
+const SECTION_LABEL = 'text-[10px] font-bold uppercase tracking-[0.12em] text-[#475569]'
 
 /** SBAR / SOAP + EHR clipboard plug-in with copy, download, and print actions. */
 export function EhrClipboardPlugin({
@@ -73,83 +74,81 @@ export function EhrClipboardPlugin({
   ]
 
   const actionClass =
-    'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-2.5 text-[11px] font-bold text-[#0F172A] transition-colors duration-150 ease-out hover:border-[#0F766E] hover:text-[#0F766E]'
+    'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A] transition-colors duration-150 ease-out hover:border-[#0F766E] hover:text-[#0F766E]'
 
   return (
-    <section
-      aria-label="SBAR and SOAP EHR clipboard"
-      className={cn('print-avoid-break overflow-hidden rounded-md border border-[#E2E8F0] bg-white', className)}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5">
+    <PluginShell label="SBAR and SOAP EHR clipboard" className={cn('print-avoid-break', className)}>
+      <PluginHeader
+        icon={<ClipboardList className="size-5" />}
+        title="SBAR / SOAP + EHR Clipboard"
+        subtitle="Live clinical note from profile, symptoms, and vitals"
+        right={
+          <div className="no-print flex flex-wrap items-center gap-1.5">
+            <button type="button" onClick={() => copy('sbar', sbar.full)} aria-live="polite" className={actionClass}>
+              {copied === 'sbar' ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+              {copied === 'sbar' ? 'SBAR copied' : 'Copy SBAR'}
+            </button>
+            <button type="button" onClick={() => copy('soap', soap.full)} aria-live="polite" className={actionClass}>
+              {copied === 'soap' ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+              {copied === 'soap' ? 'SOAP copied' : 'Copy SOAP'}
+            </button>
+            <button type="button" onClick={() => copy('full', fullText)} aria-live="polite" className={actionClass}>
+              {copied === 'full' ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+              {copied === 'full' ? 'Intake copied' : 'Copy Full Intake'}
+            </button>
+            <button type="button" onClick={download} className={actionClass}>
+              <Download className="size-3.5" aria-hidden="true" />
+              Download
+            </button>
+            <button type="button" onClick={() => window.print()} className={actionClass}>
+              <Printer className="size-3.5" aria-hidden="true" />
+              Print Sheet
+            </button>
+          </div>
+        }
+      />
+
+      <div className="flex flex-col divide-y divide-[#E2E8F0]">
         <div>
-          <h3 className="text-sm font-bold text-[#0F172A]">SBAR / SOAP + EHR Clipboard</h3>
-          <p className={SECTION_LABEL}>Live clinical note from profile, symptoms, and vitals</p>
-        </div>
-        <div className="no-print flex flex-wrap items-center gap-1.5">
-          <button type="button" onClick={() => copy('sbar', sbar.full)} aria-live="polite" className={actionClass}>
-            {copied === 'sbar' ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-            {copied === 'sbar' ? 'SBAR copied' : 'Copy SBAR'}
-          </button>
-          <button type="button" onClick={() => copy('soap', soap.full)} aria-live="polite" className={actionClass}>
-            {copied === 'soap' ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-            {copied === 'soap' ? 'SOAP copied' : 'Copy SOAP'}
-          </button>
-          <button type="button" onClick={() => copy('full', fullText)} aria-live="polite" className={actionClass}>
-            {copied === 'full' ? <Check className="size-3.5 text-[#0F766E]" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-            {copied === 'full' ? 'Intake copied' : 'Copy Full Intake'}
-          </button>
-          <button type="button" onClick={download} className={actionClass}>
-            <Download className="size-3.5" aria-hidden="true" />
-            Download
-          </button>
-          <button type="button" onClick={() => window.print()} className={actionClass}>
-            <Printer className="size-3.5" aria-hidden="true" />
-            Print Sheet
-          </button>
-        </div>
-      </div>
-
-      <div className="grid gap-0 md:grid-cols-2 md:divide-x md:divide-[#F1F5F9]">
-        <div className="flex flex-col">
-          <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] px-4 py-2">
-            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#0F766E]">SBAR</p>
-            <p className="font-mono text-[10px] font-semibold text-[#475569]">{data.passId}</p>
+          <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] px-5 py-3 sm:px-6">
+            <h4 className="text-base font-extrabold uppercase tracking-[0.1em] text-[#0F766E]">SBAR</h4>
+            <p className="font-mono text-[11px] font-semibold tabular-nums text-[#475569]">{data.passId}</p>
           </div>
-          <dl className="flex flex-col divide-y divide-[#F1F5F9]">
+          <dl className="flex flex-col divide-y divide-[#E2E8F0]">
             {sbarRows.map((row) => (
-              <div key={row.key} className="flex gap-3 px-4 py-2.5">
-                <dt className="flex size-6 shrink-0 items-center justify-center rounded bg-[#0F766E] font-mono text-[11px] font-extrabold text-white">
+              <div key={row.key} className="flex items-start gap-4 px-5 py-4 sm:px-6">
+                <dt className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[#0F766E] font-mono text-sm font-extrabold text-white">
                   {row.key}
                 </dt>
                 <div className="min-w-0">
                   <p className={SECTION_LABEL}>{row.label}</p>
-                  <dd className="mt-0.5 text-xs font-medium leading-relaxed text-[#0F172A]">{row.value}</dd>
+                  <dd className="mt-1 text-sm font-medium leading-relaxed text-[#0F172A]">{row.value}</dd>
                 </div>
               </div>
             ))}
           </dl>
         </div>
 
-        <div className="flex flex-col border-t border-[#F1F5F9] md:border-t-0">
-          <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] px-4 py-2">
-            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#0F766E]">SOAP</p>
-            <p className="font-mono text-[10px] font-semibold text-[#475569]">{data.passId}</p>
+        <div>
+          <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] px-5 py-3 sm:px-6">
+            <h4 className="text-base font-extrabold uppercase tracking-[0.1em] text-[#0F766E]">SOAP</h4>
+            <p className="font-mono text-[11px] font-semibold tabular-nums text-[#475569]">{data.passId}</p>
           </div>
-          <dl className="flex flex-col divide-y divide-[#F1F5F9]">
+          <dl className="flex flex-col divide-y divide-[#E2E8F0]">
             {soapRows.map((row) => (
-              <div key={row.key} className="flex gap-3 px-4 py-2.5">
-                <dt className="flex size-6 shrink-0 items-center justify-center rounded bg-[#0F766E] font-mono text-[11px] font-extrabold text-white">
+              <div key={row.key} className="flex items-start gap-4 px-5 py-4 sm:px-6">
+                <dt className="flex size-8 shrink-0 items-center justify-center rounded-md bg-[#0F766E] font-mono text-sm font-extrabold text-white">
                   {row.key}
                 </dt>
                 <div className="min-w-0">
                   <p className={SECTION_LABEL}>{row.label}</p>
-                  <dd className="mt-0.5 text-xs font-medium leading-relaxed text-[#0F172A]">{row.value}</dd>
+                  <dd className="mt-1 text-sm font-medium leading-relaxed text-[#0F172A]">{row.value}</dd>
                 </div>
               </div>
             ))}
           </dl>
         </div>
       </div>
-    </section>
+    </PluginShell>
   )
 }
