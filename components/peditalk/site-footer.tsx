@@ -8,7 +8,7 @@ import { useLang, b } from '@/lib/i18n'
 export function SiteFooter() {
   const { lang } = useLang()
   return (
-    <footer className="border-t border-border px-5 py-10">
+    <footer className="no-print border-t border-border bg-[#F8FAFC] px-5 py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 md:flex-row md:items-start md:justify-between">
         <div className="flex flex-col items-center gap-3 md:items-start">
           <Logo />
@@ -22,7 +22,7 @@ export function SiteFooter() {
           </a>
         </div>
         <div className="flex max-w-xl flex-col gap-2.5">
-          <p className="flex items-start gap-2 text-pretty text-sm leading-relaxed text-muted-foreground">
+          <p className="flex items-start gap-2 text-pretty text-sm leading-relaxed text-[#475569]">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
               <strong className="font-semibold text-foreground">
@@ -35,7 +35,7 @@ export function SiteFooter() {
               )}
             </span>
           </p>
-          <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="flex items-start gap-2 text-xs leading-relaxed text-[#475569]">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span>
               {b(

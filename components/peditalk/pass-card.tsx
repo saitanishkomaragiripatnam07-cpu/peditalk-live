@@ -27,8 +27,8 @@ function PlainEnglishPanel({ data, es }: { data: PassData; es: boolean }) {
   const tempValue = tempMatch ? Number(tempMatch[1]) : null
   const isFever = tempValue !== null && tempValue >= 100.4
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-primary-foreground/95 p-3.5 text-left text-foreground">
-      <p className="flex items-center gap-1.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
+    <div className="flex flex-col gap-2 border border-border bg-[#F8FAFC] p-3.5 text-left text-foreground">
+      <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
         <BookOpen className="size-3.5" aria-hidden="true" />
         {es ? 'Qué significa este pase en lenguaje claro' : 'What this pass means in plain English'}
       </p>
@@ -50,7 +50,7 @@ function PlainEnglishPanel({ data, es }: { data: PassData; es: boolean }) {
           {isFever && (es ? ' Esta lectura está en rango de fiebre.' : ' This reading is in the fever range.')}
         </p>
       )}
-      <div className="rounded-xl bg-background p-2.5 ring-1 ring-border">
+      <div className="border border-border bg-white p-2.5">
         <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
           {es ? 'Preguntas para hacer' : 'Questions to ask'}
         </p>
@@ -91,8 +91,8 @@ function ExamSplit({ data }: { data: PassData }) {
     return es ? 'Guion SBAR de 30 segundos' : '30-second SBAR script'
   }
   return (
-    <div className="rounded-[1.6rem] border border-border bg-card p-3.5 shadow-sm">
-      <p className="mb-2 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.18em] text-primary">
+    <div className="w-full max-w-3xl border border-border bg-white p-3.5">
+      <p className="mb-2 text-center font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">
         Exam-Room Mode · English | Español
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -105,11 +105,11 @@ function ExamSplit({ data }: { data: PassData }) {
               key={lang}
               lang={lang}
               className={cn(
-                'flex flex-col gap-2 rounded-2xl p-3 text-left',
-                es ? 'bg-primary/8 ring-1 ring-primary/25' : 'bg-secondary/40 ring-1 ring-border',
+                'flex flex-col gap-2 border p-3 text-left',
+                es ? 'border-primary/40 bg-[#F0FDFA]' : 'border-border bg-[#F8FAFC]',
               )}
             >
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.16em] text-muted-foreground">{label}</p>
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
               <div>
                 <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                   {rowLabel(lang, 'concerns')}
@@ -133,8 +133,8 @@ function ExamSplit({ data }: { data: PassData }) {
                   {data.course ? ` · ${tr(data.course)}` : ''}
                 </p>
               </div>
-              <div className="rounded-xl bg-coral/15 p-2 ring-1 ring-coral/35">
-                <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#C2410C]">
+              <div className="border border-border bg-white p-2">
+                <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-primary">
                   {rowLabel(lang, 'question')}
                 </p>
                 <p className="mt-0.5 text-xs font-extrabold leading-snug">{tt(data.question)}</p>
@@ -209,47 +209,35 @@ export function PassCard({
       ]
     : []
 
+  const triageTone =
+    urgency.level === 'High'
+      ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B]'
+      : urgency.level === 'Moderate'
+        ? 'border-[#FCD34D] bg-[#FFFBEB] text-[#92400E]'
+        : 'border-[#99F6E4] bg-[#F0FDFA] text-[#115E59]'
+
   return (
     <div className={cn('flex w-full flex-col items-center gap-3', examMode ? 'max-w-3xl' : 'max-w-sm', className)}>
-      <div className="relative flex w-full max-w-sm flex-col overflow-hidden rounded-[1.85rem] bg-primary text-primary-foreground shadow-2xl shadow-primary/30">
-        {/* Top Color-Coded Urgency Triage Bar */}
-        <div
-          className={cn(
-            'flex items-center justify-between gap-2 px-5 py-2.5 font-mono text-[10px] font-extrabold uppercase tracking-[0.16em]',
-            urgency.level === 'High'
-              ? 'bg-red-600 text-white'
-              : urgency.level === 'Moderate'
-                ? 'bg-amber-400 text-foreground'
-                : 'bg-emerald-900/55 text-primary-foreground',
-          )}
-        >
+      <div className="relative flex w-full max-w-sm flex-col overflow-hidden rounded-md border border-border bg-white">
+        {/* Top Triage Bar */}
+        <div className={cn('flex items-center justify-between gap-2 border-b px-4 py-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]', triageTone)}>
           <span className="flex items-center gap-1.5">
-            {urgency.level === 'High' ? (
-              <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <span
-                className={cn(
-                  'size-2 rounded-full',
-                  urgency.level === 'Moderate' ? 'bg-amber-950' : 'bg-emerald-300',
-                )}
-                aria-hidden="true"
-              />
-            )}
+            {urgency.level === 'High' && <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />}
             {urgencyLabel}
           </span>
-          <span className="tracking-wide opacity-90">{data.passId}</span>
+          <span className="tabular-nums">{data.passId}</span>
         </div>
 
-        {/* Wallet Brand Header */}
-        <div className="flex items-center justify-between gap-2 px-6 pt-4">
+        {/* Brand Header */}
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
-            <LogoMark className="size-7 rounded-lg ring-1 ring-primary-foreground/30" />
-            <span className="text-base font-extrabold tracking-tight">{ui.brand}</span>
+            <LogoMark className="size-7 rounded" />
+            <span className="text-base font-extrabold tracking-tight text-foreground">{ui.brand}</span>
           </div>
           <div className="flex items-center gap-2">
-            <p className="font-mono text-[10px] opacity-85">{stamp}</p>
+            <p className="font-mono text-[10px] tabular-nums text-muted-foreground">{stamp}</p>
             <div
-              className="flex items-center overflow-hidden rounded-full text-[10px] font-extrabold ring-1 ring-primary-foreground/35"
+              className="flex items-center overflow-hidden rounded border border-border text-[10px] font-extrabold"
               role="group"
               aria-label="Pass language"
             >
@@ -257,24 +245,15 @@ export function PassCard({
                 type="button"
                 onClick={() => setLang('en')}
                 aria-pressed={!es}
-                className={cn(
-                  'px-2 py-1 leading-none transition-colors',
-                  !es ? 'bg-primary-foreground text-primary' : 'text-primary-foreground/85 hover:bg-primary-foreground/15',
-                )}
+                className={cn('px-2 py-1 leading-none', !es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
               >
                 EN
               </button>
-              <span className="text-primary-foreground/40" aria-hidden="true">
-                |
-              </span>
               <button
                 type="button"
                 onClick={() => setLang('es')}
                 aria-pressed={es}
-                className={cn(
-                  'px-2 py-1 leading-none transition-colors',
-                  es ? 'bg-primary-foreground text-primary' : 'text-primary-foreground/85 hover:bg-primary-foreground/15',
-                )}
+                className={cn('border-l border-border px-2 py-1 leading-none', es ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')}
               >
                 ES
               </button>
@@ -282,22 +261,20 @@ export function PassCard({
           </div>
         </div>
         {es && (
-          <p className="px-6 pt-1 text-[10px] font-semibold leading-snug text-primary-foreground/75">
+          <p className="border-b border-border bg-[#F8FAFC] px-4 py-1.5 text-[10px] font-semibold leading-snug text-muted-foreground">
             {ui.translatedNote}
           </p>
         )}
 
         {/* Plain English + Exam-Room toggles */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 px-6">
+        <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5">
           <button
             type="button"
             onClick={() => setPlain((value) => !value)}
             aria-pressed={plain}
             className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ring-1 transition-colors',
-              plain
-                ? 'bg-primary-foreground text-primary ring-primary-foreground'
-                : 'bg-primary-foreground/15 text-primary-foreground ring-primary-foreground/30 hover:bg-primary-foreground/25',
+              'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold',
+              plain ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-white text-muted-foreground hover:text-foreground',
             )}
           >
             <BookOpen className="size-3" aria-hidden="true" />
@@ -308,10 +285,8 @@ export function PassCard({
             onClick={() => setExamMode((value) => !value)}
             aria-pressed={examMode}
             className={cn(
-              'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-extrabold ring-1 transition-colors',
-              examMode
-                ? 'bg-coral text-coral-foreground ring-coral'
-                : 'bg-primary-foreground/15 text-primary-foreground ring-primary-foreground/30 hover:bg-primary-foreground/25',
+              'inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-bold',
+              examMode ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-white text-muted-foreground hover:text-foreground',
             )}
           >
             <Columns2 className="size-3" aria-hidden="true" />
@@ -319,41 +294,41 @@ export function PassCard({
           </button>
         </div>
 
-        {/* Patient Identity Strip */}
+        {/* Patient Identity */}
         {hasPatient && (
-          <div className="mx-6 mt-3.5 flex items-center gap-2.5 rounded-2xl bg-primary-foreground/14 px-3.5 py-2.5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-foreground/20">
+          <div className="flex items-center gap-2.5 border-b border-border bg-[#F8FAFC] px-4 py-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded bg-white text-primary ring-1 ring-border">
               <UserRound className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-extrabold leading-tight">
+              <p className="truncate text-sm font-bold leading-tight text-foreground">
                 {data.patientName || ui.patient}
-                {data.age ? <span className="font-semibold opacity-90">{` · ${ui.age} ${data.age}`}</span> : null}
-                {data.weight ? <span className="font-semibold opacity-80">{` · ${data.weight}`}</span> : null}
+                {data.age ? <span className="font-semibold text-muted-foreground">{` · ${ui.age} ${data.age}`}</span> : null}
+                {data.weight ? <span className="font-semibold text-muted-foreground">{` · ${data.weight}`}</span> : null}
               </p>
-              <p className="text-[11px] font-medium opacity-80">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 {data.relationship ? tr(data.relationship) : tr('Self / Teen')}
               </p>
             </div>
           </div>
         )}
 
-        {/* All Selected & Custom Concerns */}
-        <div className="flex flex-col gap-2 px-6 pt-4">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">
+        {/* Concerns */}
+        <div className="flex flex-col gap-2 px-4 pt-3.5">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {allConcerns.length > 1 ? ui.concerns(allConcerns.length) : ui.primaryIssue}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {allConcerns.slice(0, 6).map((item) => (
               <span
                 key={item}
-                className="rounded-lg bg-primary-foreground/20 px-2.5 py-1 text-xs font-bold leading-none text-primary-foreground"
+                className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-xs font-semibold leading-tight text-foreground"
               >
                 {tr(item)}
               </span>
             ))}
             {allConcerns.length > 6 && (
-              <span className="rounded-lg bg-primary-foreground/15 px-2.5 py-1 text-xs font-bold leading-none opacity-85">
+              <span className="rounded border border-border bg-white px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                 {ui.more(allConcerns.length - 6)}
               </span>
             )}
@@ -362,45 +337,45 @@ export function PassCard({
 
         {/* Narrative */}
         {displayDesc && (
-          <div className="px-6 pt-3">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-75">{ui.whatHappened}</p>
-            <p className="mt-1 line-clamp-3 text-pretty text-xs font-medium leading-relaxed opacity-95">
+          <div className="px-4 pt-3">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.whatHappened}</p>
+            <p className="mt-1 line-clamp-3 text-pretty text-xs font-medium leading-relaxed text-foreground">
               {tt(displayDesc)}
             </p>
           </div>
         )}
 
         {/* Duration & Course */}
-        <div className="grid grid-cols-2 gap-3 px-6 pt-4">
+        <div className="grid grid-cols-2 gap-3 px-4 pt-3">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-75">{ui.duration}</p>
-            <p className="text-xs font-extrabold leading-snug">{tr(data.duration)}</p>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.duration}</p>
+            <p className="text-xs font-bold leading-snug text-foreground">{tr(data.duration)}</p>
           </div>
           <div className="text-right">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-75">{ui.pattern}</p>
-            <p className="text-xs font-extrabold leading-snug">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.pattern}</p>
+            <p className="text-xs font-bold leading-snug text-foreground">
               {data.course ? tr(data.course) : ui.notSpecified}
             </p>
           </div>
         </div>
 
-        {/* Compact Clinical Safety Strip */}
+        {/* Safety Strip */}
         {hasSafetyStrip && (
-          <div className="mx-6 mt-3.5 flex flex-wrap gap-1.5 rounded-xl bg-foreground/20 p-2.5 text-[10.5px] font-semibold leading-tight">
+          <div className="mx-4 mt-3 flex flex-wrap gap-1.5 border border-border bg-[#F8FAFC] p-2.5 text-[10.5px] font-semibold leading-tight">
             {data.allergies && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2 py-0.5 font-bold text-white">
+              <span className="inline-flex items-center gap-1 rounded border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 font-bold text-[#991B1B]">
                 <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
                 {ui.allergy}: {tt(data.allergies)}
               </span>
             )}
             {data.temperature && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-primary-foreground/20 px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded border border-border bg-white px-2 py-0.5">
                 <Thermometer className="size-3 shrink-0" aria-hidden="true" />
                 {data.temperature}
               </span>
             )}
             {data.medsTried && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-primary-foreground/20 px-2 py-0.5">
+              <span className="inline-flex items-center gap-1 rounded border border-border bg-white px-2 py-0.5">
                 <Pill className="size-3 shrink-0" aria-hidden="true" />
                 {ui.medsLogged}
               </span>
@@ -408,8 +383,8 @@ export function PassCard({
             {data.redFlags && data.redFlags.length > 0 && (
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-bold',
-                  flagged ? 'bg-red-500 text-white' : 'bg-primary-foreground/20',
+                  'inline-flex items-center gap-1 rounded border px-2 py-0.5 font-bold',
+                  flagged ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B]' : 'border-border bg-white',
                 )}
               >
                 {flagged && <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />}
@@ -419,41 +394,33 @@ export function PassCard({
           </div>
         )}
 
-        {/* Ticket Cutout Divider */}
-        <div className="relative mt-4 flex items-center" aria-hidden="true">
-          <span className={cn('-ml-3 size-6 rounded-full', notchClassName)} />
-          <span className="mx-2 flex-1 border-t-2 border-dashed border-primary-foreground/30" />
-          <span className={cn('-mr-3 size-6 rounded-full', notchClassName)} />
-        </div>
-
         {/* Priority Question */}
-        <div className="flex flex-col gap-1.5 px-6 pt-3">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">
+        <div className="flex flex-col gap-1.5 px-4 pt-3.5">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {ui.priorityQuestion}
           </p>
-          <p className="text-pretty rounded-2xl bg-coral px-3.5 py-2.5 text-sm font-bold leading-snug text-coral-foreground shadow-sm">
+          <p className="rounded border border-[#99F6E4] bg-[#F0FDFA] px-3 py-2 text-sm font-bold leading-snug text-foreground">
             {tt(data.question)}
           </p>
           {data.visitGoal && (
-            <p className="text-[11px] font-semibold opacity-85">{`${ui.goal}: ${tr(data.visitGoal)}`}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground">{`${ui.goal}: ${tr(data.visitGoal)}`}</p>
           )}
         </div>
 
-        {/* Plain English explanation */}
         {plain && (
-          <div className="px-5 pt-3">
+          <div className="px-4 pt-3">
             <PlainEnglishPanel data={data} es={es} />
           </div>
         )}
 
-        {/* Doctor-ready 30-second SBAR script */}
+        {/* SBAR */}
         {showSbar && sbar && (
-          <div className="mt-4 flex flex-col gap-1.5 px-6">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] opacity-80">{ui.sbarTitle}</p>
-            <div className="flex flex-col gap-1 rounded-2xl bg-foreground/20 p-2.5">
+          <div className="mt-3.5 flex flex-col gap-1.5 px-4">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.sbarTitle}</p>
+            <div className="flex flex-col gap-1 border border-border bg-[#F8FAFC] p-2.5">
               {sbarRows.map((row) => (
-                <p key={row.key} className="text-[10.5px] font-medium leading-snug" title={row.label}>
-                  <span className="mr-1.5 inline-flex size-4 items-center justify-center rounded bg-coral align-middle font-mono text-[9px] font-extrabold text-coral-foreground">
+                <p key={row.key} className="text-[10.5px] font-medium leading-snug text-foreground" title={row.label}>
+                  <span className="mr-1.5 inline-flex size-4 items-center justify-center rounded bg-primary align-middle font-mono text-[9px] font-extrabold text-primary-foreground">
                     {row.key}
                   </span>
                   <span className="line-clamp-2 align-middle">{row.value}</span>
@@ -461,16 +428,16 @@ export function PassCard({
               ))}
             </div>
             {data.vitals && (
-              <p className="text-[10.5px] font-semibold leading-snug opacity-90">
-                <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">
+              <p className="text-[10.5px] font-semibold leading-snug text-foreground">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                   {`${ui.vitals}: `}
                 </span>
                 {tt(data.vitals)}
               </p>
             )}
             {data.pinnedQuestions && data.pinnedQuestions.length > 0 && (
-              <div className="flex flex-col gap-0.5 text-[10.5px] font-semibold leading-snug opacity-90">
-                <span className="font-mono text-[9px] font-bold uppercase tracking-widest opacity-80">
+              <div className="flex flex-col gap-0.5 text-[10.5px] font-semibold leading-snug text-foreground">
+                <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
                   {ui.pinnedQuestions}
                 </span>
                 {data.pinnedQuestions.map((q) => (
@@ -481,50 +448,47 @@ export function PassCard({
           </div>
         )}
 
-        {/* Location-aware care action */}
+        {/* Care action */}
         {careAction && (
-          <div className="mt-4 flex flex-col gap-2 px-6">
+          <div className="mt-3.5 flex flex-col gap-2 px-4">
             <button
               type="button"
               onClick={() => setCareOpen((value) => !value)}
               aria-expanded={careOpen}
               className={cn(
-                'flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-xs font-extrabold transition-colors',
+                'flex items-center justify-between gap-2 rounded border px-3 py-2 text-left text-xs font-bold',
                 urgency.level === 'High'
-                  ? 'bg-red-600 text-white hover:bg-red-700'
-                  : 'bg-primary-foreground/15 text-primary-foreground ring-1 ring-primary-foreground/25 hover:bg-primary-foreground/20',
+                  ? 'border-[#B91C1C] bg-[#B91C1C] text-white'
+                  : 'border-border bg-[#F8FAFC] text-foreground hover:border-primary',
               )}
             >
               <span className="flex items-center gap-2">
                 <Siren className="size-4 shrink-0" aria-hidden="true" />
                 {careOpen ? ui.hideCare : ui.needCareNow}
               </span>
-              <span className="font-mono text-[9px] uppercase tracking-widest opacity-85">
-                {es ? 'Acción rápida' : 'Quick action'}
-              </span>
             </button>
             {careOpen && <UrgentCareCard defaultTemp={data.temperature} defaultMeds={data.medsTried} />}
           </div>
         )}
 
-        {/* Scannable QR Code */}
-        <div className="m-5 mt-4 flex items-center gap-3.5 rounded-2xl bg-primary-foreground p-3 text-foreground">
-          <div data-qr={data.passId} className="flex size-[84px] shrink-0 items-center justify-center">
+        {/* QR */}
+        <div className="m-4 mt-3.5 flex items-center gap-3.5 border border-border bg-[#F8FAFC] p-3 text-foreground">
+          <div data-qr={data.passId} className="flex size-[84px] shrink-0 items-center justify-center bg-white ring-1 ring-border">
             {shareUrl ? (
               <QRCodeSVG
                 value={shareUrl}
-                size={84}
+                size={76}
                 level="L"
-                bgColor="#FAF8F5"
-                fgColor="#111827"
+                bgColor="#FFFFFF"
+                fgColor="#0F172A"
                 title="QR code linking to standalone clinical summary page"
               />
             ) : (
-              <span className="size-[84px] rounded-lg bg-secondary" aria-hidden="true" />
+              <span className="size-[84px] bg-secondary" aria-hidden="true" />
             )}
           </div>
           <div className="flex flex-col gap-0.5">
-            <p className="font-mono text-[10px] font-bold leading-relaxed tracking-[0.16em]">{ui.scan}</p>
+            <p className="font-mono text-[10px] font-bold leading-relaxed tracking-[0.1em] text-foreground">{ui.scan}</p>
             <p className="text-[11px] leading-snug text-muted-foreground">{ui.scanHint}</p>
           </div>
         </div>
