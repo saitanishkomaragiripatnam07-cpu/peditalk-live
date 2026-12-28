@@ -16,8 +16,8 @@ function Ring({ water, waterGoal, sleep, sleepGoal }: { water: number; waterGoal
   const size = 168
   const center = size / 2
   const rings = [
-    { radius: 70, pct: Math.min(1, water / waterGoal), color: '#059669' },
-    { radius: 52, pct: Math.min(1, sleep / sleepGoal), color: '#F97316' },
+    { radius: 70, pct: Math.min(1, water / waterGoal), color: '#0F766E' },
+    { radius: 52, pct: Math.min(1, sleep / sleepGoal), color: '#0F766E' },
   ]
 
   return (
@@ -26,7 +26,7 @@ function Ring({ water, waterGoal, sleep, sleepGoal }: { water: number; waterGoal
         const length = 2 * Math.PI * ring.radius
         return (
           <g key={ring.radius}>
-            <circle cx={center} cy={center} r={ring.radius} fill="none" stroke="#E7E1D8" strokeWidth="10" />
+            <circle cx={center} cy={center} r={ring.radius} fill="none" stroke="#E2E8F0" strokeWidth="10" />
             <motion.circle
               cx={center}
               cy={center}
@@ -160,7 +160,7 @@ function ReadingBar({
           <motion.div
             layout
             className={cn(
-              'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-card shadow-md',
+              'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-card',
               status === 'in' ? 'bg-primary' : status === 'low' ? 'bg-amber-500' : 'bg-red-600',
             )}
             style={{ left: `${marker}%` }}
@@ -290,7 +290,7 @@ export function VitalsCard() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       <Tilt max={3} className="w-full">
-        <div className="grid overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl shadow-foreground/5 lg:grid-cols-[1.35fr_0.65fr]">
+        <div className="grid overflow-hidden rounded-md border border-border bg-card lg:grid-cols-[1.35fr_0.65fr]">
           <div className="flex flex-col gap-6 p-6 sm:p-8">
             <div className="relative grid grid-cols-3 rounded-full bg-secondary p-1" role="tablist" aria-label="Age band">
               {ageBands.map((item) => {
@@ -325,7 +325,7 @@ export function VitalsCard() {
                 { label: 'Breathing', value: band.breath, unit: '/min', range: band.breathRange },
                 { label: 'Sleep target', value: band.sleep, unit: 'hrs', range: band.sleepRange },
               ].map((stat) => (
-                <div key={stat.label} className="flex flex-col gap-1 rounded-3xl bg-background px-2 py-4 text-center sm:px-3">
+                <div key={stat.label} className="flex flex-col gap-1 rounded-md bg-background px-2 py-4 text-center sm:px-3">
                   <p className="text-3xl font-extrabold tracking-tight text-primary sm:text-5xl">
                     <AnimatedNumber value={stat.value} />
                   </p>
@@ -337,7 +337,7 @@ export function VitalsCard() {
             </div>
 
             {/* My current readings */}
-            <div className="flex flex-col gap-4 rounded-3xl border border-border bg-background p-4 sm:p-5">
+            <div className="flex flex-col gap-4 rounded-md border border-border bg-background p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-base font-extrabold tracking-tight">My Current Reading</p>
@@ -398,7 +398,7 @@ export function VitalsCard() {
                   value={waterVal}
                   icon={Droplets}
                 />
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3 ring-1 ring-border">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-card px-4 py-3 ring-1 ring-border">
                   <p className="flex items-center gap-2 text-sm font-bold">
                     <Thermometer className="size-4 text-primary" aria-hidden="true" />
                     Temperature
@@ -422,7 +422,7 @@ export function VitalsCard() {
               </div>
 
               {flags.length > 0 ? (
-                <div className="flex flex-col gap-1.5 rounded-2xl border border-amber-500/40 bg-amber-50 p-4 text-amber-950">
+                <div className="flex flex-col gap-1.5 rounded-md border border-amber-500/40 bg-amber-50 p-4 text-amber-950">
                   <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest">
                     <AlertTriangle className="size-4 text-amber-700" aria-hidden="true" />
                     Out-of-range readings
@@ -440,7 +440,7 @@ export function VitalsCard() {
               )}
 
               {plain && (
-                <div className="flex flex-col gap-2.5 rounded-2xl border border-primary/30 bg-primary/[0.06] p-4">
+                <div className="flex flex-col gap-2.5 rounded-md border border-primary/30 bg-primary/[0.06] p-4">
                   <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-primary">
                     <BookOpen className="size-4" aria-hidden="true" />
                     What these numbers usually mean
@@ -493,7 +493,7 @@ export function VitalsCard() {
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={attachVitals}
-                className="flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
+                className="flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
               >
                 <ClipboardPlus className="size-4" aria-hidden="true" />
                 Attach Vitals to Checkup Pass
@@ -501,7 +501,7 @@ export function VitalsCard() {
             </div>
 
             {/* Why rates shift */}
-            <div className="flex flex-col gap-2 rounded-2xl bg-primary/8 p-4 ring-1 ring-primary/20">
+            <div className="flex flex-col gap-2 rounded-md bg-primary/8 p-4 ring-1 ring-primary/20">
               <p className="text-sm font-extrabold">Why fever or stress shifts heart and breathing rates</p>
               <p className="text-pretty text-xs leading-relaxed text-foreground/90">
                 Fever speeds up the body’s metabolism, so the heart beats faster and breathing rises — roughly 8–10 extra beats per

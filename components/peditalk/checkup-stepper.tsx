@@ -52,6 +52,7 @@ import { SchoolPassCard } from './school-pass-card'
 import { makeSamplePass } from '@/lib/sample-pass'
 import { usePrintPass } from './print-provider'
 import { Modal } from './modal'
+import { ErTriageBanner, FollowUpChecklist, SbarSoapBlocks, TrajectoryTimeline } from './clinical-docs'
 import { cn } from '@/lib/utils'
 
 const spring = { type: 'spring', stiffness: 360, damping: 32 } as const
@@ -437,9 +438,9 @@ export function CheckupStepper() {
   const done = step >= 4
 
   return (
-    <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-[2rem] border border-border bg-card shadow-xl shadow-foreground/5">
+    <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-md border border-border bg-card">
       {/* Progress bar */}
-      <div className="flex items-center gap-4 border-b border-border/70 bg-secondary/25 px-5 py-4 sm:px-8 sm:py-5">
+      <div className="flex items-center gap-4 border-b border-border bg-[#F8FAFC] px-5 py-4 sm:px-8 sm:py-5">
         <motion.button
           type="button"
           onClick={done ? () => goTo(3) : () => goTo(Math.max(0, step - 1))}
@@ -524,7 +525,7 @@ export function CheckupStepper() {
           </>
         )}
         {followUpOf && !done && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-coral/15 px-4 py-2.5 text-xs font-semibold text-foreground ring-1 ring-coral/35">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-md bg-primary/15 px-4 py-2.5 text-xs font-semibold text-foreground ring-1 ring-border">
             <span>
               Follow-up copy of <strong>{followUpOf}</strong> · updating pass <strong>{draftPassId}</strong>.
             </span>
@@ -572,7 +573,7 @@ export function CheckupStepper() {
                     placeholder="e.g., Maya Patel"
                     autoComplete="name"
                     maxLength={60}
-                    className="h-13 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
+                    className="h-13 rounded-md border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
                   />
                 </label>
 
@@ -583,7 +584,7 @@ export function CheckupStepper() {
                     value={age}
                     onChange={(e) => setAge(e.target.value.slice(0, 14))}
                     placeholder="e.g., 16"
-                    className="h-13 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
+                    className="h-13 rounded-md border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
                   />
                 </label>
 
@@ -596,7 +597,7 @@ export function CheckupStepper() {
                     value={weight}
                     onChange={(e) => setWeight(e.target.value.slice(0, 20))}
                     placeholder="e.g., 118 lbs"
-                    className="h-13 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
+                    className="h-13 rounded-md border-2 border-border bg-background px-4 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
                   />
                   <span className="text-[11px] font-semibold text-primary" aria-live="polite">
                     {weight.trim() && dosing.weight.kg ? `≈ ${dosing.weight.kg} kg` : '\u00A0'}
@@ -615,7 +616,7 @@ export function CheckupStepper() {
                     value={allergies}
                     onChange={(e) => setAllergies(e.target.value.slice(0, 120))}
                     placeholder="e.g., Penicillin, None"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 text-sm font-bold">
@@ -627,14 +628,14 @@ export function CheckupStepper() {
                     value={conditions}
                     onChange={(e) => setConditions(e.target.value.slice(0, 140))}
                     placeholder="e.g., Asthma, eczema"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
               </div>
 
               {weight.trim() ? (
                 dosing.references.length > 0 ? (
-                  <div className="flex flex-col gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+                  <div className="flex flex-col gap-3 rounded-md border border-primary/25 bg-primary/5 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="flex items-center gap-1.5 text-sm font-extrabold">
                         <ClipboardList className="size-4 text-primary" aria-hidden="true" />
@@ -647,7 +648,7 @@ export function CheckupStepper() {
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       {dosing.references.map((ref) => (
-                        <div key={ref.drug} className="flex flex-col gap-1 rounded-2xl bg-card p-3 ring-1 ring-border">
+                        <div key={ref.drug} className="flex flex-col gap-1 rounded-md bg-card p-3 ring-1 ring-border">
                           <p className="text-xs font-extrabold">{ref.drug}</p>
                           <p className="text-sm font-bold text-primary">{ref.doseRange}</p>
                           <p className="text-[11px] font-semibold text-muted-foreground">{ref.volumeRange}</p>
@@ -685,9 +686,9 @@ export function CheckupStepper() {
                         onClick={() => setRelationship(rel)}
                         aria-pressed={selected}
                         className={cn(
-                          'flex h-13 items-center justify-center gap-2 rounded-2xl border-2 px-4 text-sm font-bold transition-colors',
+                          'flex h-13 items-center justify-center gap-2 rounded-md border-2 px-4 text-sm font-bold transition-colors',
                           selected
-                            ? 'border-primary bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                            ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-border bg-background text-foreground hover:border-primary/40',
                         )}
                       >
@@ -700,13 +701,13 @@ export function CheckupStepper() {
               </fieldset>
 
               {profile && (
-                <p className="rounded-2xl bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary">
+                <p className="rounded-md bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary">
                   Signed in as {profile.name} — your name is pre-filled and passes automatically save to your wallet.
                 </p>
               )}
 
               {error && (
-                <p role="alert" className="text-sm font-semibold text-coral">
+                <p role="alert" className="text-sm font-semibold text-[#B91C1C]">
                   {error}
                 </p>
               )}
@@ -715,7 +716,7 @@ export function CheckupStepper() {
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={nextFromPatient}
-                className="flex h-14 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background shadow-lg shadow-foreground/15"
+                className="flex h-14 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background"
               >
                 Next: Select all symptoms
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -772,9 +773,9 @@ export function CheckupStepper() {
                       whileTap={{ scale: 0.96 }}
                       aria-pressed={selected}
                       className={cn(
-                        'relative flex min-h-[104px] flex-col items-start justify-between gap-2.5 rounded-2xl border-2 p-3.5 text-left transition-colors',
+                        'relative flex min-h-[104px] flex-col items-start justify-between gap-2.5 rounded-md border-2 p-3.5 text-left transition-colors',
                         selected
-                          ? 'border-primary bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                          ? 'border-primary bg-primary text-primary-foreground'
                           : 'border-border bg-background text-foreground hover:border-primary/40',
                       )}
                     >
@@ -793,7 +794,7 @@ export function CheckupStepper() {
               </div>
 
               {/* Custom / Unlisted Symptom Builder */}
-              <div className="flex flex-col gap-2.5 rounded-2xl border-2 border-dashed border-primary/35 bg-primary/[0.03] p-4">
+              <div className="flex flex-col gap-2.5 rounded-md border-2 border-dashed border-primary/35 bg-primary/[0.03] p-4">
                 <p className="text-sm font-bold text-foreground">
                   Not listed above? Add any other symptom or issue
                 </p>
@@ -821,14 +822,14 @@ export function CheckupStepper() {
                     {customSymptoms.map((sym) => (
                       <span
                         key={sym}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-coral/15 px-3 py-1 text-xs font-bold text-foreground ring-1 ring-coral/35"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-foreground ring-1 ring-border"
                       >
                         {sym}
                         <button
                           type="button"
                           onClick={() => setCustomSymptoms((prev) => prev.filter((item) => item !== sym))}
                           aria-label={`Remove ${sym}`}
-                          className="rounded-full p-0.5 hover:bg-coral/25"
+                          className="rounded-full p-0.5 hover:bg-primary/25"
                         >
                           <X className="size-3" aria-hidden="true" />
                         </button>
@@ -850,7 +851,7 @@ export function CheckupStepper() {
                     }}
                     rows={3}
                     placeholder="Where does it hurt? What did you notice first? Mention anything unusual so your doctor gets the full picture."
-                    className="w-full resize-none rounded-2xl border-2 border-border bg-background px-4 py-3 text-base font-medium leading-relaxed outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
+                    className="w-full resize-none rounded-md border-2 border-border bg-background px-4 py-3 text-base font-medium leading-relaxed outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary"
                   />
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -871,7 +872,7 @@ export function CheckupStepper() {
               </div>
 
               {error && (
-                <p role="alert" className="text-sm font-semibold text-coral">
+                <p role="alert" className="text-sm font-semibold text-[#B91C1C]">
                   {error}
                 </p>
               )}
@@ -888,7 +889,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={nextFromSymptoms}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background shadow-lg shadow-foreground/15"
+                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background"
                 >
                   Next: Clinical context
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -940,7 +941,7 @@ export function CheckupStepper() {
                         }}
                         aria-pressed={selected}
                         className={cn(
-                          'flex flex-col items-start gap-2 rounded-2xl border-2 p-3 text-left transition-colors',
+                          'flex flex-col items-start gap-2 rounded-md border-2 p-3 text-left transition-colors',
                           selected
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-border bg-background text-foreground hover:border-primary/40',
@@ -969,9 +970,9 @@ export function CheckupStepper() {
                         onClick={() => setCourse(selected ? '' : opt.label)}
                         aria-pressed={selected}
                         className={cn(
-                          'rounded-2xl border-2 px-3 py-2.5 text-left transition-colors',
+                          'rounded-md border-2 px-3 py-2.5 text-left transition-colors',
                           selected
-                            ? 'border-foreground bg-foreground text-background'
+                            ? 'border-foreground bg-primary text-primary-foreground'
                             : 'border-border bg-background hover:border-foreground/35',
                         )}
                       >
@@ -996,7 +997,7 @@ export function CheckupStepper() {
                     value={triggers}
                     onChange={(e) => setTriggers(e.target.value.slice(0, 140))}
                     placeholder="e.g., Running, bright screens, swallowing"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 text-sm font-bold">
@@ -1008,13 +1009,13 @@ export function CheckupStepper() {
                     value={relievers}
                     onChange={(e) => setRelievers(e.target.value.slice(0, 140))}
                     placeholder="e.g., Rest, dark room, cold compress"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
               </div>
 
               {/* Associated Symptoms / Safety Screening Checklist */}
-              <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/35 p-4">
+              <div className="flex flex-col gap-2.5 rounded-md border border-border bg-secondary/35 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-bold">Quick safety &amp; associated symptom check</p>
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -1040,7 +1041,7 @@ export function CheckupStepper() {
                           checked
                             ? isHigh
                               ? 'border-red-600 bg-red-600 text-white'
-                              : 'border-foreground bg-foreground text-background'
+                              : 'border-foreground bg-primary text-primary-foreground'
                             : 'border-border bg-card text-foreground hover:border-foreground/40',
                         )}
                       >
@@ -1058,10 +1059,13 @@ export function CheckupStepper() {
                 )}
               </div>
 
-              {/* Smart triage assistant */}
+              {/* ER / red-flag triage warning banner */}
+              <ErTriageBanner triage={triage} />
+
+              {/* Structured triage screening */}
               <div
                 className={cn(
-                  'flex flex-col gap-2.5 rounded-2xl border-2 p-4',
+                  'flex flex-col gap-2.5 rounded-md border-2 p-4',
                   triage.level === 'emergency' && 'border-red-600 bg-red-50 text-red-950',
                   triage.level === 'urgent' && 'border-red-500/60 bg-red-50/70 text-red-950',
                   triage.level === 'soon' && 'border-amber-500/60 bg-amber-50 text-amber-950',
@@ -1071,7 +1075,7 @@ export function CheckupStepper() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 text-sm font-extrabold">
                     <Stethoscope className="size-4" aria-hidden="true" />
-                    Smart triage check
+                    Triage screening
                   </p>
                   <span className="rounded-full bg-card px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ring-1 ring-foreground/15">
                     {triage.label}
@@ -1113,7 +1117,7 @@ export function CheckupStepper() {
                     value={temperature}
                     onChange={(e) => setTemperature(e.target.value.slice(0, 24))}
                     placeholder="e.g., 101.2°F"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 text-sm font-bold">
@@ -1123,7 +1127,7 @@ export function CheckupStepper() {
                     value={medsTried}
                     onChange={(e) => setMedsTried(e.target.value.slice(0, 140))}
                     placeholder="e.g., Ibuprofen 200mg, 7 AM"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5 text-sm font-bold">
@@ -1136,13 +1140,13 @@ export function CheckupStepper() {
                     value={allergies}
                     onChange={(e) => setAllergies(e.target.value.slice(0, 120))}
                     placeholder="e.g., Penicillin, None"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-red-500"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-red-500"
                   />
                 </label>
               </div>
 
               {error && (
-                <p role="alert" className="text-sm font-semibold text-coral">
+                <p role="alert" className="text-sm font-semibold text-[#B91C1C]">
                   {error}
                 </p>
               )}
@@ -1159,7 +1163,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={nextFromContext}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background shadow-lg shadow-foreground/15"
+                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-7 text-base font-semibold text-background"
                 >
                   Next: Urgency &amp; questions
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -1196,7 +1200,7 @@ export function CheckupStepper() {
               {/* Urgency / Impact Slider (1-10) */}
               <div
                 className={cn(
-                  'flex flex-col gap-3 rounded-2xl border-2 p-5 transition-colors',
+                  'flex flex-col gap-3 rounded-md border-2 p-5 transition-colors',
                   urgency.soft,
                   urgency.border,
                 )}
@@ -1263,7 +1267,7 @@ export function CheckupStepper() {
               </fieldset>
 
               {(pinned.questions.length > 0 || vitalsNote.trim()) && (
-                <div className="flex flex-col gap-2.5 rounded-2xl border border-border bg-secondary/35 p-4">
+                <div className="flex flex-col gap-2.5 rounded-md border border-border bg-secondary/35 p-4">
                   {vitalsNote.trim() && (
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -1293,7 +1297,7 @@ export function CheckupStepper() {
                             type="button"
                             onClick={() => pinned.remove(q)}
                             aria-label={`Remove pinned question: ${q}`}
-                            className="shrink-0 text-muted-foreground hover:text-coral"
+                            className="shrink-0 text-muted-foreground hover:text-[#B91C1C]"
                           >
                             <X className="size-3.5" aria-hidden="true" />
                           </button>
@@ -1316,7 +1320,7 @@ export function CheckupStepper() {
                       setError(null)
                     }}
                     placeholder="e.g., Could this involve a growth plate, and when is it safe to play again?"
-                    className="h-13 rounded-2xl border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
+                    className="h-13 rounded-md border-2 border-border bg-background px-4 text-base font-medium outline-none focus:border-primary"
                   />
                 </label>
                 <div className="flex flex-wrap gap-1.5">
@@ -1343,13 +1347,13 @@ export function CheckupStepper() {
                     value={extraQuestion}
                     onChange={(e) => setExtraQuestion(e.target.value.slice(0, 160))}
                     placeholder="e.g., What signs mean we should come back or call tonight?"
-                    className="h-12 rounded-2xl border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
+                    className="h-12 rounded-md border-2 border-border bg-background px-4 text-sm font-medium outline-none focus:border-primary"
                   />
                 </label>
               </div>
 
               {/* 3-step Red-Flag vs. Wait check */}
-              <fieldset className="flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-secondary/25 p-4">
+              <fieldset className="flex flex-col gap-2.5 rounded-md border-2 border-border bg-secondary/25 p-4">
                 <legend className="px-1 text-sm font-extrabold">
                   Red-Flag vs. Wait check · choose one before you finalize
                 </legend>
@@ -1394,7 +1398,7 @@ export function CheckupStepper() {
                         }}
                         aria-pressed={selected}
                         className={cn(
-                          'flex flex-col items-start gap-1.5 rounded-2xl border-2 p-3 text-left transition-colors',
+                          'flex flex-col items-start gap-1.5 rounded-md border-2 p-3 text-left transition-colors',
                           selected
                             ? option.tone === 'red'
                               ? 'border-red-600 bg-red-600 text-white'
@@ -1433,7 +1437,7 @@ export function CheckupStepper() {
               </fieldset>
 
               {error && (
-                <p role="alert" className="text-sm font-semibold text-coral">
+                <p role="alert" className="text-sm font-semibold text-[#B91C1C]">
                   {error}
                 </p>
               )}
@@ -1450,7 +1454,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={generatePass}
-                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25"
+                  className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
                 >
                   Create My Visit Notes
                   <Check className="size-4" aria-hidden="true" />
@@ -1470,7 +1474,7 @@ export function CheckupStepper() {
               className="flex flex-col items-center gap-6"
             >
               {followUpOf && (
-                <p className="rounded-full bg-coral/15 px-4 py-1.5 text-xs font-bold text-foreground ring-1 ring-coral/35">
+                <p className="rounded-full bg-primary/15 px-4 py-1.5 text-xs font-bold text-foreground ring-1 ring-border">
                   Updated follow-up of {followUpOf} · saved as {pass.passId}
                 </p>
               )}
@@ -1498,8 +1502,24 @@ export function CheckupStepper() {
                 </motion.div>
               </div>
 
+              {/* ER triage warning when emergency signs were selected */}
+              <div className="w-full max-w-3xl">
+                <ErTriageBanner triage={triage} />
+              </div>
+
+              {/* SBAR / SOAP documentation with one-click copy */}
+              <div className="w-full max-w-3xl">
+                <SbarSoapBlocks data={pass} />
+              </div>
+
+              {/* Symptom trajectory timeline */}
+              <TrajectoryTimeline data={pass} className="w-full max-w-3xl" />
+
+              {/* Follow-up and care checklist */}
+              <FollowUpChecklist data={pass} storageKey={pass.passId} className="w-full max-w-3xl" />
+
               {/* School / Camp / Coach Pass toggle */}
-              <div className="flex w-full max-w-xl flex-col items-center gap-3 rounded-[1.75rem] border border-border bg-secondary/30 p-4">
+              <div className="flex w-full max-w-xl flex-col items-center gap-3 rounded-md border border-border bg-secondary/30 p-4">
                 <button
                   type="button"
                   onClick={() => setSchoolMode((value) => !value)}
@@ -1538,7 +1558,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={() => printPass(pass)}
-                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25"
+                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
                 >
                   <Printer className="size-4 shrink-0" aria-hidden="true" />
                   Print for the Doctor
@@ -1547,7 +1567,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={() => setHandoffOpen(true)}
-                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-coral px-4 text-sm font-semibold text-coral-foreground shadow-lg shadow-coral/25"
+                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-[#B91C1C]-foreground"
                 >
                   <HeartHandshake className="size-4 shrink-0" aria-hidden="true" />
                   Send to Clinic
@@ -1556,7 +1576,7 @@ export function CheckupStepper() {
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={handleShare}
-                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
+                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background"
                 >
                   {copied ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Share2 className="size-4 shrink-0" aria-hidden="true" />}
                   <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Simple Summary'}</span>
@@ -1672,7 +1692,7 @@ export function CheckupStepper() {
 
           <div
             className={cn(
-              'mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 px-4 py-3',
+              'mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border-2 px-4 py-3',
               getUrgencyMeta(pass.severity, pass.redFlags).soft,
               getUrgencyMeta(pass.severity, pass.redFlags).border,
             )}
@@ -1759,7 +1779,7 @@ export function CheckupStepper() {
         <Modal open={shareOpen} onClose={() => setShareOpen(false)} labelledBy="share-modal-title">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-coral">Simple Summary</p>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#B91C1C]">Simple Summary</p>
               <h2 id="share-modal-title" className="text-2xl font-extrabold tracking-tight">
                 Share Simple Summary
               </h2>
@@ -1782,7 +1802,7 @@ export function CheckupStepper() {
               readOnly
               value={shareUrl}
               onFocus={(e) => e.currentTarget.select()}
-              className="h-12 w-full rounded-2xl border-2 border-border bg-background px-4 font-mono text-xs text-foreground outline-none"
+              className="h-12 w-full rounded-md border-2 border-border bg-background px-4 font-mono text-xs text-foreground outline-none"
               aria-label="Shareable pass URL"
             />
             <div className="flex gap-2">

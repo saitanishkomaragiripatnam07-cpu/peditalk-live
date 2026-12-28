@@ -73,9 +73,9 @@ function FamilyTools() {
   const [careOpen, setCareOpen] = useState(false)
 
   const cardClass =
-    'flex h-full flex-col gap-3 rounded-[1.75rem] border border-border bg-card p-5 shadow-sm'
+    'flex h-full flex-col gap-3 rounded-md border border-border bg-card p-5'
   const actionClass =
-    'mt-auto flex h-10 items-center justify-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-bold text-background transition-transform hover:-translate-y-0.5 active:scale-95'
+    'mt-auto flex h-10 items-center justify-center gap-1.5 rounded-full bg-foreground px-4 text-xs font-bold text-background '
 
   return (
     <section id="family-tools" aria-label="Family and care tools" className="px-4 pb-6 pt-2 sm:px-5">
@@ -144,7 +144,7 @@ function FamilyTools() {
                   ES
                 </button>
               </div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-coral">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-primary">
                 {previewLang === 'es' ? 'URGENCIA ALTA' : 'HIGH URGENCY'}
               </p>
               <p className="text-xs font-semibold leading-snug">{UI[previewLang].priorityQuestion}</p>
@@ -217,9 +217,9 @@ function HomeView() {
           {pillars.map(({ step, en, es }) => (
             <Reveal
               key={step}
-              className="flex flex-col gap-3 rounded-[1.75rem] border border-border bg-card p-6 shadow-sm"
+              className="flex flex-col gap-3 rounded-md border border-border bg-card p-6"
             >
-              <span className="font-mono text-xs font-bold text-coral">{step}</span>
+              <span className="font-mono text-xs font-bold text-primary">{step}</span>
               <h2 className="text-lg font-extrabold tracking-tight">{b(lang, en.title, es.title)}</h2>
               <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
                 {b(lang, en.body, es.body)}
@@ -230,7 +230,7 @@ function HomeView() {
       </section>
 
       <section className="px-4 pt-10 sm:px-5 lg:pt-16">
-        <Reveal className="mx-auto flex max-w-4xl flex-col items-center gap-6 rounded-[2.5rem] bg-primary px-6 py-14 text-center text-primary-foreground shadow-2xl shadow-primary/30 sm:py-20">
+        <Reveal className="mx-auto flex max-w-4xl flex-col items-center gap-6 rounded-md bg-primary px-6 py-14 text-center text-primary-foreground sm:py-20">
           <h2 className="max-w-2xl text-balance text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
             {b(
               lang,
@@ -241,7 +241,7 @@ function HomeView() {
           <button
             type="button"
             onClick={() => navigate('pass')}
-            className="flex h-14 items-center gap-2 rounded-full bg-background px-7 text-base font-semibold text-foreground transition-transform hover:-translate-y-0.5 active:scale-95"
+            className="flex h-14 items-center gap-2 rounded-full bg-background px-7 text-base font-semibold text-foreground "
           >
             {b(lang, 'Start a pass', 'Crear un pase')}
             <ArrowUp className="size-4" aria-hidden="true" />
@@ -272,7 +272,7 @@ function PassView() {
             : b(lang, 'Build Your Detailed Checkup Pass', 'Crea tu pase detallado de consulta')
         }
       />
-      <Reveal className="mx-auto mb-6 flex w-full max-w-xl flex-col items-center gap-2.5 rounded-[1.75rem] border border-border bg-card/70 px-5 py-4 text-center">
+      <Reveal className="mx-auto mb-6 flex w-full max-w-xl flex-col items-center gap-2.5 rounded-md border border-border bg-card px-5 py-4 text-center">
         <p className="text-sm font-semibold">
           {b(lang, 'Have a photo of a rash, throat, or injury?', '¿Tienes una foto de un sarpullido, la garganta o una lesión?')}
         </p>
@@ -351,7 +351,7 @@ function WalletView() {
         <Reveal>
           <div
             id="tour-sync"
-            className="mx-auto mb-6 flex w-full max-w-6xl flex-col gap-3 rounded-[1.75rem] border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5"
+            className="mx-auto mb-6 flex w-full max-w-6xl flex-col gap-3 rounded-md border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
           >
             <div>
               <p className="text-sm font-extrabold">{b(lang, 'Save your progress', 'Guarda tu progreso')}</p>
@@ -418,7 +418,7 @@ function WorkspaceInner() {
       <ScrollProgress />
       <SiteHeader />
       {authError && (
-        <div role="alert" className="mx-auto mt-3 flex max-w-3xl items-start justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-xs font-bold text-red-900 ring-1 ring-red-500/30">
+        <div role="alert" className="mx-auto mt-3 flex max-w-3xl items-start justify-between gap-3 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-4 py-3 text-xs font-bold text-[#7F1D1D]">
           <span>{authError}</span>
           <button type="button" onClick={() => setAuthError(null)} aria-label="Dismiss sign-in message">
             <X className="size-4" aria-hidden="true" />
@@ -450,8 +450,8 @@ function WorkspaceInner() {
                 data-active={active ? 'true' : 'false'}
                 className={
                   active
-                    ? 'relative z-10 opacity-100 translate-y-0 transition-all duration-300 ease-out'
-                    : 'pointer-events-none absolute inset-x-0 top-0 z-0 opacity-0 translate-y-2 transition-all duration-300 ease-out'
+                    ? 'relative z-10 opacity-100 translate-y-0 '
+                    : 'pointer-events-none absolute inset-x-0 top-0 z-0 opacity-0 translate-y-2 '
                 }
               >
                 {node}
