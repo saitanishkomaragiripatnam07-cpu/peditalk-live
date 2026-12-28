@@ -60,7 +60,7 @@ export function CaseChallenge() {
 
   return (
     <Tilt max={2} className="mx-auto w-full max-w-3xl">
-      <div className="overflow-hidden rounded-[2rem] border border-border bg-card p-5 shadow-xl shadow-foreground/5 sm:p-8">
+      <div className="overflow-hidden rounded-md border border-border bg-card p-5 sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Quiz categories">
             {(['All Cases', ...quizCategories] as Filter[]).map((item) => {
@@ -75,7 +75,7 @@ export function CaseChallenge() {
                   className={cn(
                     'rounded-full border px-3 py-1.5 text-xs font-bold transition-colors',
                     selected
-                      ? 'border-foreground bg-foreground text-background'
+                      ? 'border-foreground bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground',
                   )}
                 >
@@ -85,7 +85,7 @@ export function CaseChallenge() {
             })}
           </div>
           <p className="flex items-center gap-3 text-sm font-bold">
-            <span className="flex items-center gap-1 text-coral">
+            <span className="flex items-center gap-1 text-primary">
               <Flame className="size-4" aria-hidden="true" />
               {quiz.liveStreak}
             </span>
@@ -104,7 +104,7 @@ export function CaseChallenge() {
               className="flex flex-col gap-5 py-4"
             >
               <div className="flex flex-col items-center gap-2 text-center">
-                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-coral">Round scorecard</p>
+                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">Round scorecard</p>
                 <h3 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
                   {roundCorrect}/{cases.length} sharp
                 </h3>
@@ -114,7 +114,7 @@ export function CaseChallenge() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2 rounded-3xl border border-border bg-background p-4">
+              <div className="flex flex-col gap-2 rounded-md border border-border bg-background p-4">
                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">By category</p>
                 {breakdown.map((row) => {
                   const Icon = categoryIcon(row.category)
@@ -128,7 +128,7 @@ export function CaseChallenge() {
                           initial={{ width: 0 }}
                           animate={{ width: `${pct}%` }}
                           transition={SPRING}
-                          className={cn('h-full rounded-full', pct >= 60 ? 'bg-primary' : 'bg-coral')}
+                          className={cn('h-full rounded-full', pct >= 60 ? 'bg-primary' : 'bg-primary')}
                         />
                       </div>
                       <span className="w-10 shrink-0 text-right font-mono text-xs font-bold">
@@ -144,7 +144,7 @@ export function CaseChallenge() {
                   type="button"
                   whileTap={{ scale: 0.96 }}
                   onClick={() => resetRound()}
-                  className="flex h-12 items-center gap-2 rounded-full bg-foreground px-6 font-semibold text-background"
+                  className="flex h-12 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-background"
                 >
                   <RotateCcw className="size-4" aria-hidden="true" />
                   Play again
@@ -162,9 +162,9 @@ export function CaseChallenge() {
               </div>
 
               {answers.some((a) => !a.correct) && (
-                <div className="flex flex-col gap-2 rounded-3xl bg-secondary/50 p-4">
+                <div className="flex flex-col gap-2 rounded-md bg-secondary/50 p-4">
                   <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                    <Lightbulb className="size-4 text-coral" aria-hidden="true" />
+                    <Lightbulb className="size-4 text-primary" aria-hidden="true" />
                     Pearls to review
                   </p>
                   {answers
@@ -173,8 +173,8 @@ export function CaseChallenge() {
                       const missed = caseCards.find((c) => c.id === a.cardId)
                       if (!missed) return null
                       return (
-                        <div key={a.cardId} className="rounded-2xl bg-card p-3 ring-1 ring-border">
-                          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-coral">{missed.category}</p>
+                        <div key={a.cardId} className="rounded-md bg-card p-3 ring-1 ring-border">
+                          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">{missed.category}</p>
                           <p className="mt-0.5 text-sm font-bold leading-snug">{missed.prompt}</p>
                           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{missed.takeaway}</p>
                         </div>
@@ -193,7 +193,7 @@ export function CaseChallenge() {
               className="flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-coral">
+                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-primary">
                   {card.category} · {index + 1}/{cases.length}
                 </p>
                 <div className="flex gap-1.5" aria-hidden="true">
@@ -209,7 +209,7 @@ export function CaseChallenge() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2.5 rounded-2xl bg-secondary/60 px-4 py-3 ring-1 ring-border">
+              <div className="flex items-start gap-2.5 rounded-md bg-secondary/60 px-4 py-3 ring-1 ring-border">
                 <Stethoscope className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 <div>
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Patient context &amp; vitals</p>
@@ -230,16 +230,16 @@ export function CaseChallenge() {
                       disabled={picked !== null}
                       onClick={() => pick(option.id, option.correct)}
                       className={cn(
-                        'flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base font-semibold',
+                        'flex items-center justify-between gap-3 rounded-md border-2 px-4 py-3 text-left text-base font-semibold',
                         !show && 'border-border bg-background hover:border-primary/40',
                         show && option.correct && 'border-primary bg-primary text-primary-foreground',
-                        show && chosen && !option.correct && 'border-coral bg-coral/15',
+                        show && chosen && !option.correct && 'border-primary bg-primary/15',
                         show && !option.correct && !chosen && 'border-border opacity-50',
                       )}
                     >
                       <span>{option.label}</span>
                       {show && option.correct ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
-                      {show && chosen && !option.correct ? <X className="size-4 shrink-0 text-coral" aria-hidden="true" /> : null}
+                      {show && chosen && !option.correct ? <X className="size-4 shrink-0 text-primary" aria-hidden="true" /> : null}
                     </motion.button>
                   )
                 })}
@@ -254,7 +254,7 @@ export function CaseChallenge() {
                     transition={SPRING}
                     className="flex flex-col gap-3"
                   >
-                    <div className="flex flex-col gap-2.5 rounded-2xl border border-primary/25 bg-primary/5 p-4">
+                    <div className="flex flex-col gap-2.5 rounded-md border border-primary/25 bg-primary/5 p-4">
                       <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-primary">
                         <Lightbulb className="size-4" aria-hidden="true" />
                         Clinical pearl
@@ -266,7 +266,7 @@ export function CaseChallenge() {
                             <span
                               className={cn(
                                 'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full',
-                                option.correct ? 'bg-primary text-primary-foreground' : 'bg-coral/20 text-coral',
+                                option.correct ? 'bg-primary text-primary-foreground' : 'bg-primary/20 text-primary',
                               )}
                             >
                               {option.correct ? (

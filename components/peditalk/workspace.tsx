@@ -265,6 +265,10 @@ function PassView() {
   const simple = settings.mode === 'simple'
   return (
     <section className="min-h-[72vh] px-4 pb-16 pt-4 sm:px-5 lg:pt-8">
+      <div className="mb-4 hidden border-b border-[#0F172A] pb-2 print:block">
+        <p className="text-sm font-extrabold text-[#0F172A]">PediTalk Clinical Handoff / Intake Summary</p>
+        <p className="font-mono text-[10px] text-[#475569]">Printed {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+      </div>
       <SectionHeading
         title={
           simple

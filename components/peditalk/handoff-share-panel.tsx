@@ -117,7 +117,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-coral">Desktop clinic handoff</p>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-primary">Desktop clinic handoff</p>
           <h3 id="handoff-share-title" className="text-xl font-extrabold tracking-tight">
             Create a no-license handoff link
           </h3>
@@ -151,7 +151,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
                   onClick={() => setTtl(item.hours)}
                   aria-pressed={ttl === item.hours}
                   className={cn(
-                    'h-11 rounded-2xl border-2 text-sm font-bold transition-colors',
+                    'h-11 rounded-md border-2 text-sm font-bold transition-colors',
                     ttl === item.hours
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-foreground hover:border-primary/40',
@@ -163,7 +163,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
             </div>
           </fieldset>
 
-          <label className="flex items-start gap-2.5 rounded-2xl border border-border bg-background px-3.5 py-3">
+          <label className="flex items-start gap-2.5 rounded-md border border-border bg-background px-3.5 py-3">
             <input
               type="checkbox"
               checked={includePhotos}
@@ -180,7 +180,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
           </label>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-800 ring-1 ring-red-500/30">
+            <p role="alert" className="rounded-md bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-800 ring-1 ring-red-500/30">
               {error}
             </p>
           )}
@@ -201,8 +201,8 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
           </p>
         </>
       ) : revoked || expired ? (
-        <div className="flex flex-col items-center gap-3 rounded-3xl bg-secondary/50 px-5 py-8 text-center">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-card text-primary">
+        <div className="flex flex-col items-center gap-3 rounded-md bg-secondary/50 px-5 py-8 text-center">
+          <span className="flex size-12 items-center justify-center rounded-md bg-card text-primary">
             <Check className="size-6" aria-hidden="true" />
           </span>
           <p className="text-base font-extrabold">{revoked ? 'Share ended' : 'Handoff link expired'}</p>
@@ -224,12 +224,12 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
         </div>
       ) : (
         <>
-          <div className="flex flex-col items-center gap-3 rounded-3xl bg-secondary/40 p-4">
-            <div className="rounded-2xl bg-white p-3 shadow-sm">
+          <div className="flex flex-col items-center gap-3 rounded-md bg-secondary/40 p-4">
+            <div className="rounded-md bg-white p-3">
               <QRCodeSVG value={share.url} size={132} level="L" bgColor="#FFFFFF" fgColor="#111827" />
             </div>
             <p className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1 font-mono text-[11px] font-bold text-foreground ring-1 ring-border">
-              <Clock className="size-3.5 text-coral" aria-hidden="true" />
+              <Clock className="size-3.5 text-primary" aria-hidden="true" />
               Expires in {countdown}
             </p>
             <p className="text-center text-[11px] leading-snug text-muted-foreground">
@@ -248,7 +248,7 @@ export function HandoffSharePanel({ pass, onClose }: { pass: PassData; onClose?:
             value={share.url}
             onFocus={(event) => event.currentTarget.select()}
             aria-label="Handoff link URL"
-            className="h-11 w-full rounded-2xl border-2 border-border bg-background px-3.5 font-mono text-[11px] outline-none"
+            className="h-11 w-full rounded-md border-2 border-border bg-background px-3.5 font-mono text-[11px] outline-none"
           />
           <div className="flex flex-wrap gap-2">
             <button

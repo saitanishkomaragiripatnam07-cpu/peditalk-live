@@ -446,7 +446,7 @@ export function CheckupStepper() {
           onClick={done ? () => goTo(3) : () => goTo(Math.max(0, step - 1))}
           disabled={step === 0}
           whileTap={{ scale: 0.9 }}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-foreground shadow-sm ring-1 ring-border transition-opacity disabled:pointer-events-none disabled:opacity-0"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-foreground ring-1 ring-border transition-opacity disabled:pointer-events-none disabled:opacity-0"
           aria-label={done ? 'Edit pass details' : 'Previous step'}
         >
           {done ? <Pencil className="size-4" aria-hidden="true" /> : <ArrowLeft className="size-4" aria-hidden="true" />}
@@ -1211,7 +1211,7 @@ export function CheckupStepper() {
                   </label>
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wide shadow-sm',
+                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wide',
                       urgency.pill,
                     )}
                   >

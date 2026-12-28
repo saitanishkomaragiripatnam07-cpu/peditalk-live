@@ -308,7 +308,7 @@ export function VitalsCard() {
                     )}
                   >
                     {selected ? (
-                      <motion.span layoutId="age-pill" className="absolute inset-0 rounded-full bg-card shadow-sm" transition={SPRING} />
+                      <motion.span layoutId="age-pill" className="absolute inset-0 rounded-full bg-card" transition={SPRING} />
                     ) : null}
                     <span className="relative">{item.label}</span>
                   </button>
@@ -367,7 +367,7 @@ export function VitalsCard() {
                         aria-pressed={tempUnit === u}
                         className={cn(
                           'rounded-full px-3 py-1 font-mono text-xs font-bold transition-colors',
-                          tempUnit === u ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
+                          tempUnit === u ? 'bg-card text-foreground' : 'text-muted-foreground',
                         )}
                       >
                         °{u}
@@ -493,7 +493,7 @@ export function VitalsCard() {
                 type="button"
                 whileTap={{ scale: 0.98 }}
                 onClick={attachVitals}
-                className="flex h-12 items-center justify-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background"
+                className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
               >
                 <ClipboardPlus className="size-4" aria-hidden="true" />
                 Attach Vitals to Checkup Pass
@@ -517,7 +517,7 @@ export function VitalsCard() {
             <div className="relative">
               <Ring water={wellness.water} waterGoal={waterGoal} sleep={wellness.sleep} sleepGoal={band.sleep} />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <Flame className={cn('size-4', wellness.streak > 0 ? 'text-coral' : 'text-muted-foreground')} aria-hidden="true" />
+                <Flame className={cn('size-4', wellness.streak > 0 ? 'text-primary' : 'text-muted-foreground')} aria-hidden="true" />
                 <p className="text-lg font-extrabold tabular-nums">{wellness.streak}</p>
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">day streak</p>
               </div>

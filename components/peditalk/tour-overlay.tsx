@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Sparkles, X } from 'lucide-react'
+import { ArrowRight, ShieldCheck, X } from 'lucide-react'
 import { useAppNav, type ViewId } from './navigation-context'
 import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -260,12 +260,12 @@ export function TourOverlay() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className="absolute z-[3] rounded-[1.5rem] border border-border bg-card p-5 shadow-2xl shadow-foreground/30"
+          className="absolute z-[3] rounded-md border border-border bg-card p-5"
           style={{ top: tooltipTop, left: tooltipLeft, width: tooltipWidth }}
         >
           <div className="flex items-start justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 font-mono text-[10px] font-extrabold uppercase tracking-widest text-primary">
-              <Sparkles className="size-3" aria-hidden="true" />
+              <ShieldCheck className="size-3" aria-hidden="true" />
               {lang === 'es' ? `Paso ${step + 1} de ${TOUR_STEPS.length}` : `Step ${step + 1} of ${TOUR_STEPS.length}`}
             </span>
             <button

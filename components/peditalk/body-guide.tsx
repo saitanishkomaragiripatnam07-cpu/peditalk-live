@@ -8,7 +8,7 @@ import {
   ClipboardPlus,
   Home,
   MessageCircleQuestion,
-  Sparkles,
+  ShieldCheck,
   Stethoscope,
   X,
 } from 'lucide-react'
@@ -41,7 +41,7 @@ function TopicDrawer({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 z-[70] bg-foreground/40 backdrop-blur-sm"
+        className="fixed inset-0 z-[70] bg-foreground/40"
         aria-hidden="true"
       />
       <motion.aside
@@ -52,11 +52,11 @@ function TopicDrawer({
         animate={{ x: 0 }}
         exit={{ x: '100%' }}
         transition={{ type: 'spring', stiffness: 300, damping: 34 }}
-        className="fixed inset-y-0 right-0 z-[75] flex w-full max-w-xl flex-col overflow-y-auto border-l border-border bg-card shadow-2xl shadow-foreground/20"
+        className="fixed inset-y-0 right-0 z-[75] flex w-full max-w-xl flex-col overflow-y-auto border-l border-border bg-card"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-card/95 px-5 py-4 backdrop-blur-xl sm:px-7">
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-card/95 px-5 py-4 sm:px-7">
           <div className="flex items-start gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Icon className="size-5" aria-hidden="true" />
             </span>
             <div>
@@ -80,7 +80,7 @@ function TopicDrawer({
         <div className="flex flex-col gap-6 px-5 py-6 sm:px-7">
           {/* What the doctor checks */}
           <div className="flex gap-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Stethoscope className="size-5" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-1">
@@ -91,7 +91,7 @@ function TopicDrawer({
 
           {/* Symptom differentiators */}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-2 rounded-3xl border border-border bg-background p-4">
+            <div className="flex flex-col gap-2 rounded-md border border-border bg-background p-4">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-primary">
                 <Check className="size-4" aria-hidden="true" />
                 What it usually feels like
@@ -105,7 +105,7 @@ function TopicDrawer({
                 ))}
               </ul>
             </div>
-            <div className="flex flex-col gap-2 rounded-3xl border border-red-500/35 bg-red-50/70 p-4">
+            <div className="flex flex-col gap-2 rounded-md border border-red-500/35 bg-red-50/70 p-4">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-red-700">
                 <AlertTriangle className="size-4" aria-hidden="true" />
                 Red flags — urgent care today
@@ -134,13 +134,13 @@ function TopicDrawer({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ ...spring, delay: 0.05 + i * 0.05 }}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/20 bg-primary/5 px-4 py-3"
                 >
                   <span className="flex-1 text-pretty text-base font-semibold leading-snug">{`“${q}”`}</span>
                   <button
                     type="button"
                     onClick={() => onAddQuestion(q)}
-                    className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-[11px] font-bold text-background transition-transform hover:-translate-y-0.5"
+                    className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-[11px] font-bold text-primary-foreground"
                   >
                     <ClipboardPlus className="size-3.5" aria-hidden="true" />
                     Add to Pass
@@ -151,7 +151,7 @@ function TopicDrawer({
           </div>
 
           {/* Safe home-comfort checklist */}
-          <div className="flex flex-col gap-2.5 rounded-3xl border border-border bg-secondary/35 p-4">
+          <div className="flex flex-col gap-2.5 rounded-md border border-border bg-secondary/35 p-4">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               <Home className="size-4 text-primary" aria-hidden="true" />
               Safe home-comfort checklist
@@ -167,7 +167,7 @@ function TopicDrawer({
                       onClick={() => onToggleComfort(item)}
                       aria-pressed={checked}
                       className={cn(
-                        'flex w-full items-start gap-2.5 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
+                        'flex w-full items-start gap-2.5 rounded-md border-2 px-3.5 py-2.5 text-left text-sm font-semibold transition-colors',
                         checked
                           ? 'border-primary bg-primary/10 text-foreground'
                           : 'border-transparent bg-card text-foreground hover:border-primary/30',
@@ -190,9 +190,9 @@ function TopicDrawer({
           </div>
 
           {/* Fun fact */}
-          <div className="flex items-start gap-3 rounded-3xl bg-coral/10 p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-coral text-coral-foreground">
-              <Sparkles className="size-5" aria-hidden="true" />
+          <div className="flex items-start gap-3 rounded-md bg-primary/10 p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-1">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Fun body fact</p>
@@ -202,12 +202,12 @@ function TopicDrawer({
         </div>
 
         {/* Sticky action footer */}
-        <div className="sticky bottom-0 mt-auto border-t border-border bg-card/95 px-5 py-4 backdrop-blur-xl sm:px-7">
+        <div className="sticky bottom-0 mt-auto border-t border-border bg-card/95 px-5 py-4 sm:px-7">
           <motion.button
             type="button"
             whileTap={{ scale: 0.97 }}
             onClick={onAddToPass}
-            className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background shadow-lg shadow-foreground/15"
+            className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 text-sm font-semibold text-background"
           >
             <ClipboardPlus className="size-4" aria-hidden="true" />
             Add This Concern to My Checkup Pass
@@ -273,7 +273,7 @@ export function BodyGuide() {
               aria-pressed={selected}
               aria-controls="guide-detail"
               className={cn(
-                'relative flex aspect-square flex-col items-center justify-center gap-2 rounded-3xl border-2 p-3 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'relative flex aspect-square flex-col items-center justify-center gap-2 rounded-md border-2 p-3 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                 selected ? 'border-transparent text-primary-foreground' : 'border-border bg-card text-foreground',
               )}
             >
@@ -281,7 +281,7 @@ export function BodyGuide() {
                 <motion.span
                   layoutId="guide-active"
                   transition={spring}
-                  className="absolute inset-0 rounded-[1.35rem] bg-primary"
+                  className="absolute inset-0 rounded-md bg-primary"
                   aria-hidden="true"
                 />
               )}
@@ -289,8 +289,8 @@ export function BodyGuide() {
                 animate={{ rotate: selected ? [0, -12, 10, 0] : 0, scale: selected ? 1.1 : 1 }}
                 transition={{ duration: 0.5 }}
                 className={cn(
-                  'relative flex size-12 items-center justify-center rounded-2xl',
-                  selected ? 'bg-primary-foreground/20' : 'bg-coral/15 text-coral',
+                  'relative flex size-12 items-center justify-center rounded-md',
+                  selected ? 'bg-primary-foreground/20' : 'bg-primary/15 text-primary',
                 )}
               >
                 <Icon className="size-6" aria-hidden="true" />

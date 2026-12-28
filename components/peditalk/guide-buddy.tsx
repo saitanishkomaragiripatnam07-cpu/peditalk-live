@@ -81,7 +81,7 @@ export function GuideBuddy() {
 
   return (
     <div className="fixed bottom-24 right-3 z-40 lg:bottom-6 lg:right-6">
-      <div className="flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-1.5 rounded-full border border-border bg-card/95 py-1.5 pl-3.5 pr-1.5 shadow-xl shadow-foreground/10 backdrop-blur">
+      <div className="flex max-w-[min(22rem,calc(100vw-1.5rem))] items-center gap-1.5 rounded-md border border-border bg-white py-1.5 pl-3.5 pr-1.5">
         <p aria-live="polite" className="min-w-0 flex-1 truncate text-xs font-semibold">
           {voiceReady ? caption : b(lang, 'Captions on. Voice not available here.', 'Textos activos. Voz no disponible.')}
         </p>
@@ -95,7 +95,7 @@ export function GuideBuddy() {
             'flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[11px] font-bold transition-colors disabled:opacity-40',
             speaking
               ? 'bg-primary text-primary-foreground'
-              : 'bg-foreground text-background hover:bg-foreground/90',
+              : 'bg-primary text-primary-foreground hover:bg-[#115E59]',
           )}
         >
           <Volume2 className="size-3.5" aria-hidden="true" />

@@ -77,7 +77,7 @@ export function FamilyProfileBar({
   )?.id
 
   return (
-    <div className={cn('rounded-2xl border border-border bg-secondary/35 p-3.5 sm:p-4', className)}>
+    <div className={cn('rounded-md border border-border bg-secondary/35 p-3.5 sm:p-4', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-muted-foreground">
           <Users className="size-4 text-primary" aria-hidden="true" />
@@ -124,7 +124,7 @@ export function FamilyProfileBar({
                   aria-label={`Remove profile ${profile.name}`}
                   className={cn(
                     'mr-1 rounded-full p-1 transition-colors',
-                    isActive ? 'hover:bg-primary-foreground/20' : 'text-muted-foreground hover:bg-coral/15 hover:text-coral',
+                    isActive ? 'hover:bg-primary-foreground/20' : 'text-muted-foreground hover:bg-primary/15 hover:text-primary',
                   )}
                 >
                   <Trash2 className="size-3" aria-hidden="true" />
@@ -215,7 +215,7 @@ export function FamilyProfileBar({
                 </label>
               </div>
               {error && (
-                <p role="alert" className="text-[11px] font-bold text-coral">
+                <p role="alert" className="text-[11px] font-bold text-primary">
                   {error}
                 </p>
               )}

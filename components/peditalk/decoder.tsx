@@ -33,7 +33,7 @@ export function Decoder() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Type a word from your visit — like “strep”"
-          className="h-16 w-full rounded-full border-2 border-border bg-card pl-14 pr-14 text-base font-medium shadow-lg shadow-foreground/5 outline-none transition-colors placeholder:text-muted-foreground focus:border-primary sm:text-lg"
+          className="h-16 w-full rounded-md border border-border bg-card pl-14 pr-14 text-base font-medium outline-none transition-colors placeholder:text-muted-foreground focus:border-primary sm:text-lg"
         />
         {query && (
           <button
@@ -63,7 +63,7 @@ export function Decoder() {
               className={cn(
                 'rounded-full border px-4 py-2 text-sm font-semibold transition-colors',
                 active
-                  ? 'border-foreground bg-foreground text-background'
+                  ? 'border-foreground bg-primary text-primary-foreground'
                   : 'border-border bg-card text-foreground hover:border-foreground/40',
               )}
             >
@@ -84,7 +84,7 @@ export function Decoder() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={spring}
-                className="flex flex-col gap-2 rounded-3xl border border-border bg-card p-5 sm:p-6"
+                className="flex flex-col gap-2 rounded-md border border-border bg-card p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h3 className="text-xl font-bold tracking-tight">{t.term}</h3>
@@ -99,7 +99,7 @@ export function Decoder() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="rounded-3xl bg-secondary px-5 py-6 text-center text-base text-secondary-foreground"
+              className="rounded-md bg-secondary px-5 py-6 text-center text-base text-secondary-foreground"
             >
               {"No match yet — write it on your pass and ask your doctor to explain it."}
             </motion.p>

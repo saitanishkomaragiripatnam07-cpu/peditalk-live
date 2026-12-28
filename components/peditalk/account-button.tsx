@@ -73,7 +73,7 @@ export function AccountButton({ alwaysShowLabel = false }: { alwaysShowLabel?: b
             exit={{ opacity: 0, y: 6, scale: 0.98 }}
             transition={SPRING}
             onClick={(event) => event.stopPropagation()}
-            className="absolute right-0 top-12 z-50 w-60 rounded-3xl border border-border bg-card p-3 shadow-xl shadow-foreground/10"
+            className="absolute right-0 top-12 z-50 w-60 rounded-md border border-border bg-card p-3"
           >
             <p className="px-2 text-sm font-bold">{profile.name}</p>
             <p className="px-2 text-xs text-muted-foreground">
@@ -84,7 +84,7 @@ export function AccountButton({ alwaysShowLabel = false }: { alwaysShowLabel?: b
                 ? 'Signed in with Google. Local passes, profiles, notes, and pinned questions were merged without overwriting existing records.'
                 : 'Device-only profile — data stays in this browser and does not sync to the cloud.'}
             </p>
-            <p className="mt-3 rounded-2xl bg-secondary px-3 py-2 text-sm font-semibold">
+            <p className="mt-3 rounded-md bg-secondary px-3 py-2 text-sm font-semibold">
               {wellness.streak > 0 ? `${wellness.streak}-day streak` : 'No streak yet'}
               <span className="text-muted-foreground"> · </span>
               {quiz.xp} XP
