@@ -60,7 +60,17 @@ export function FamilyProfileBar({
       setError('Add a name for this family profile.')
       return
     }
-    const created = add(draft)
+    const created = add({
+      ...draft,
+      role: 'child',
+      dob: '',
+      weightKg: '',
+      submittedBy: 'Parent',
+      consentNote: '',
+      activeMeds: '',
+      pharmacy: '',
+      pediatrician: '',
+    })
     if (!created) {
       setError('Add a name for this family profile.')
       return

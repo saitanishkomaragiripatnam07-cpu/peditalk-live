@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   AlertTriangle,
@@ -42,27 +42,57 @@ import { useSavedPasses } from '@/lib/saved-passes'
 import { useProfile } from '@/lib/session'
 import { downloadPassPng, passToPortalText, passToText } from '@/lib/pass-export'
 import { evaluateTriage, getDosingReferences, parseWeight, type ReadinessItemId } from '@/lib/clinical'
-import type { FamilyProfile } from '@/lib/family-profiles'
+import {
+  profileWeightForPass,
+  profileWeightText,
+  relationshipForRole,
+  useActiveProfile,
+  type FamilyProfile,
+  type SubjectRole,
+} from '@/lib/family-profiles'
 import { usePinnedQuestions } from '@/lib/pinned-questions'
 import { useAppNav } from './navigation-context'
-import { FamilyProfileBar } from './family-profile-bar'
+import { ClinicalTransition } from './clinical-transition'
+import { ProfileContextBar } from './profile-context-bar'
+import { ProfileGate } from './profile-gate'
+import { ToolTabs } from './tool-tabs'
+import { TriageRedFlagPlugin } from './plugins/triage-red-flag-plugin'
+import { DosingTimerPlugin } from './plugins/dosing-timer-plugin'
+import { EhrClipboardPlugin } from './plugins/ehr-clipboard-plugin'
+import { TrajectoryPlugin } from './plugins/trajectory-plugin'
+import { BilingualExamPlugin } from './plugins/bilingual-exam-plugin'
+import { SchoolExcusePlugin } from './plugins/school-excuse-plugin'
 import { PassCard, type PassData, type Relationship } from './pass-card'
 import { HandoffSharePanel } from './handoff-share-panel'
 import { SchoolPassCard } from './school-pass-card'
 import { usePrintPass } from './print-provider'
 import { Modal } from './modal'
-import { ErTriageBanner, FollowUpChecklist, SbarSoapBlocks, TrajectoryTimeline } from './clinical-docs'
-import { DosingReferenceCard } from './dosing-reference-card'
+import { ErTriageBanner, FollowUpChecklist } from './clinical-docs'
 import { ModeToggle, type CareMode } from './mode-toggle'
 import { ReadinessMeter } from './readiness-meter'
 import { ScenarioSwitcher } from './scenario-switcher'
-import { SchoolReturnTemplate } from './school-return-template'
-import { SCENARIOS, makeScenarioPass } from '@/lib/scenarios'
+import { SCENARIOS, getScenario, makeScenarioPass } from '@/lib/scenarios'
 import { cn } from '@/lib/utils'
 
 const spring = { duration: 0.18, ease: 'easeOut' } as const
 const relationships: Relationship[] = ['Self / Teen', 'Child', 'Family Member']
 const stepLabels = ['Who', 'Symptoms', 'Details', 'Urgency & Ask']
+
+type GateIntent =
+  | { kind: 'scenario'; scenarioId: string }
+  | { kind: 'generate' }
+  | { kind: 'switch' }
+
+type ProfileMeta = {
+  profileId?: string
+  subjectRole?: SubjectRole
+  dob?: string
+  submittedBy?: string
+  consentNote?: string
+  activeMeds?: string
+  pharmacy?: string
+  pediatrician?: string
+}
 
 function defaultRelationshipForRole(role?: string): Relationship {
   if (role === 'parent') return 'Child'
@@ -76,6 +106,7 @@ export function CheckupStepper() {
   const { printPass, printSchoolPass } = usePrintPass()
   const { passImport, clearImport, importToPass, navigate } = useAppNav()
   const pinned = usePinnedQuestions()
+  const { activeProfile, setActiveId: setActiveProfileId } = useActiveProfile()
 
   const [step, setStep] = useState(0)
   const [direction, setDirection] = useState(1)
@@ -125,12 +156,42 @@ export function CheckupStepper() {
   const [examOpen, setExamOpen] = useState(false)
   const [careMode, setCareMode] = useState<CareMode>('parent')
   const [activeScenario, setActiveScenario] = useState(SCENARIOS[0].id)
+  const [profileMeta, setProfileMeta] = useState<ProfileMeta>({})
+  const [gateIntent, setGateIntent] = useState<GateIntent | null>(null)
+  const [transition, setTransition] = useState<{ title: string; steps: string[]; nonce: number } | null>(null)
+  const pendingAction = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     if (!profile) return
     setPatientName((current) => current || profile.name)
     setRelationship((current) => (current === 'Self / Teen' ? defaultRelationshipForRole(profile.role) : current))
   }, [profile])
+
+  const applyProfileFields = (family: FamilyProfile) => {
+    setPatientName(family.name)
+    setAge(family.age)
+    setWeight(profileWeightForPass(family))
+    setAllergies(family.allergies)
+    setConditions(family.conditions)
+    setRelationship(relationshipForRole(family.role))
+    setProfileMeta({
+      profileId: family.id,
+      subjectRole: family.role,
+      dob: family.dob,
+      submittedBy: family.submittedBy,
+      consentNote: family.consentNote,
+      activeMeds: family.activeMeds,
+      pharmacy: family.pharmacy,
+      pediatrician: family.pediatrician,
+    })
+  }
+
+  // Keep check-in fields aligned with the confirmed active profile.
+  useEffect(() => {
+    if (!activeProfile) return
+    applyProfileFields(activeProfile)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProfile?.id])
 
   // Apply cross-module imports (Body Guide, Vitals, Playbook, Saved follow-up copy)
   useEffect(() => {
@@ -156,6 +217,16 @@ export function CheckupStepper() {
       setMedsTried(p.medsTried || '')
       setAllergies(p.allergies || '')
       setConditions(p.conditions || '')
+      setProfileMeta({
+        profileId: p.profileId,
+        subjectRole: p.subjectRole,
+        dob: p.dob,
+        submittedBy: p.submittedBy,
+        consentNote: p.consentNote,
+        activeMeds: p.activeMeds,
+        pharmacy: p.pharmacy,
+        pediatrician: p.pediatrician,
+      })
       setSeverity(typeof p.severity === 'number' ? p.severity : 4)
       setVisitGoal(p.visitGoal || '')
       setQuestion(p.question || '')
@@ -237,10 +308,48 @@ export function CheckupStepper() {
   const currentScenarioId =
     SCENARIOS.find((item) => item.pass.passId === (pass?.passId ?? draftPassId))?.id ?? activeScenario
 
-  const loadScenario = (id: string) => {
-    setActiveScenario(id)
-    importToPass({ fullPass: makeScenarioPass(id), step: 3 })
+  const runTransition = (title: string, steps: string[], action: () => void) => {
+    pendingAction.current = action
+    setTransition({ title, steps, nonce: Date.now() })
   }
+
+  const finishTransition = () => {
+    const action = pendingAction.current
+    pendingAction.current = null
+    setTransition(null)
+    action?.()
+  }
+
+  const loadScenarioNow = (id: string, family: FamilyProfile | null) => {
+    setActiveScenario(id)
+    const base = makeScenarioPass(id)
+    const merged: PassData = family
+      ? {
+          ...base,
+          patientName: family.name,
+          age: family.age || base.age,
+          weight: profileWeightForPass(family) || base.weight,
+          relationship: relationshipForRole(family.role),
+          allergies: family.allergies || base.allergies,
+          conditions: family.conditions || base.conditions,
+          profileId: family.id,
+          subjectRole: family.role,
+          dob: family.dob || undefined,
+          submittedBy: family.submittedBy,
+          consentNote: family.consentNote,
+          activeMeds: family.activeMeds || undefined,
+          pharmacy: family.pharmacy || undefined,
+          pediatrician: family.pediatrician || undefined,
+        }
+      : base
+    importToPass({ fullPass: merged, step: 3 })
+  }
+
+  const requestScenario = (id: string) => {
+    setGateIntent({ kind: 'scenario', scenarioId: id })
+  }
+
+  const requestSwitch = () => setGateIntent({ kind: 'switch' })
 
   const readinessDraft = {
     vitals: vitalsNote || temperature,
@@ -297,16 +406,6 @@ export function CheckupStepper() {
     setRedFlags((prev) => (prev.includes(flag) ? prev.filter((item) => item !== flag) : [...prev, flag]))
   }
 
-  const applyProfile = (family: FamilyProfile) => {
-    setPatientName(family.name)
-    setAge(family.age)
-    setWeight(family.weightLbs ? `${family.weightLbs} lbs` : '')
-    setAllergies(family.allergies)
-    setConditions(family.conditions)
-    setRelationship((current) => (current === 'Self / Teen' ? 'Child' : current))
-    setError(null)
-    goTo(0)
-  }
 
   const nextFromPatient = () => {
     if (patientName.trim().length < 1) {
@@ -332,7 +431,7 @@ export function CheckupStepper() {
     goTo(3)
   }
 
-  const generatePass = () => {
+  const finalizePass = (family: FamilyProfile) => {
     if (!selectedDuration) {
       goTo(2)
       return
@@ -349,10 +448,18 @@ export function CheckupStepper() {
     const now = new Date()
     const primary = selectedLabels[0] || customSymptoms[0] || 'Custom concern'
     const created: PassData = {
-      patientName: patientName.trim(),
-      age: age.trim(),
-      weight: weight.trim(),
-      relationship,
+      patientName: family.name || patientName.trim(),
+      age: family.age || age.trim(),
+      weight: profileWeightForPass(family) || weight.trim(),
+      relationship: relationshipForRole(family.role),
+      profileId: family.id,
+      subjectRole: family.role,
+      dob: family.dob || undefined,
+      submittedBy: family.submittedBy,
+      consentNote: family.consentNote,
+      activeMeds: family.activeMeds || undefined,
+      pharmacy: family.pharmacy || undefined,
+      pediatrician: family.pediatrician || undefined,
       concern: primary,
       categories: selectedLabels,
       customSymptoms,
@@ -365,8 +472,8 @@ export function CheckupStepper() {
       redFlags,
       temperature: temperature.trim(),
       medsTried: medsTried.trim(),
-      allergies: allergies.trim(),
-      conditions: conditions.trim() || undefined,
+      allergies: family.allergies || allergies.trim(),
+      conditions: family.conditions.trim() || undefined,
       visitGoal,
       question: question.trim(),
       extraQuestion: extraQuestion.trim(),
@@ -384,12 +491,64 @@ export function CheckupStepper() {
     setStep(4)
   }
 
+  const generatePass = () => {
+    if (!selectedDuration) {
+      goTo(2)
+      return
+    }
+    if (!question.trim()) {
+      setError('Add a priority question for the doctor (or tap one of the quick starters below).')
+      return
+    }
+    if (!triageChoice) {
+      setError('Complete the 3-step Red-Flag vs. Wait check: Call 911 now, Nurse line today, or Routine visit.')
+      return
+    }
+    if (!activeProfile) {
+      setGateIntent({ kind: 'generate' })
+      return
+    }
+    runTransition('Synthesizing handoff pass', ['Checking red flags', 'Formatting SBAR/SOAP', 'Generating handoff code'], () => {
+      finalizePass(activeProfile)
+    })
+  }
+
+  const handleProfileConfirm = (family: FamilyProfile) => {
+    const intent = gateIntent
+    setGateIntent(null)
+    setActiveProfileId(family.id)
+    applyProfileFields(family)
+    setError(null)
+    if (intent?.kind === 'scenario') {
+      runTransition('Switching scenario', ['Applying confirmed profile', 'Checking red flags', 'Formatting SBAR/SOAP'], () => {
+        loadScenarioNow(intent.scenarioId, family)
+      })
+      return
+    }
+    if (intent?.kind === 'generate') {
+      runTransition('Synthesizing handoff pass', ['Checking red flags', 'Formatting SBAR/SOAP', 'Generating handoff code'], () => {
+        finalizePass(family)
+      })
+      return
+    }
+    runTransition('Switching profile', ['Loading baseline record', 'Applying intake context', 'Updating profile bar'], () => {
+      goTo(0)
+    })
+  }
+
   const reset = () => {
     setDirection(-1)
-    setPatientName(profile?.name || '')
-    setAge('')
-    setWeight('')
-    setRelationship(defaultRelationshipForRole(profile?.role))
+    if (activeProfile) {
+      applyProfileFields(activeProfile)
+    } else {
+      setPatientName(profile?.name || '')
+      setAge('')
+      setWeight('')
+      setAllergies('')
+      setConditions('')
+      setRelationship(defaultRelationshipForRole(profile?.role))
+      setProfileMeta({})
+    }
     setSelectedIds([])
     setCustomDraft('')
     setCustomSymptoms([])
@@ -401,8 +560,6 @@ export function CheckupStepper() {
     setRedFlags([])
     setTemperature('')
     setMedsTried('')
-    setAllergies('')
-    setConditions('')
     setSeverity(4)
     setVisitGoal('')
     setQuestion('')
@@ -472,6 +629,128 @@ export function CheckupStepper() {
 
   const done = step >= 4
 
+  const gateScenario = gateIntent?.kind === 'scenario' ? getScenario(gateIntent.scenarioId) : null
+  const gateInitialDraft = gateScenario
+    ? {
+        name: gateScenario.pass.patientName || '',
+        age: gateScenario.pass.age || '',
+        role: (gateScenario.pass.relationship === 'Self / Teen' ? 'teen' : 'child') as SubjectRole,
+        weightLbs: String(parseWeight(gateScenario.pass.weight).lbs ?? ''),
+      }
+    : gateIntent?.kind === 'generate'
+      ? {
+          name: patientName,
+          age,
+          role: (profileMeta.subjectRole ?? (relationship === 'Child' ? 'child' : 'teen')) as SubjectRole,
+          weightLbs: String(parseWeight(weight).lbs ?? ''),
+        }
+      : null
+
+  const contextProfile = activeProfile
+    ? {
+        name: activeProfile.name,
+        role: activeProfile.role,
+        age: activeProfile.age || age,
+        weight: profileWeightText(activeProfile) || weight,
+        submittedBy: activeProfile.submittedBy,
+        consentNote: activeProfile.consentNote,
+        allergies: activeProfile.allergies || allergies,
+        conditions: activeProfile.conditions || conditions,
+        activeMeds: activeProfile.activeMeds,
+        pharmacy: activeProfile.pharmacy,
+        pediatrician: activeProfile.pediatrician,
+      }
+    : patientName.trim()
+      ? {
+          name: patientName,
+          role: profileMeta.subjectRole,
+          age,
+          weight,
+          submittedBy: profileMeta.submittedBy,
+          allergies,
+          conditions,
+          activeMeds: profileMeta.activeMeds,
+          pharmacy: profileMeta.pharmacy,
+          pediatrician: profileMeta.pediatrician,
+        }
+      : null
+
+  const clinicalTabs = pass
+    ? [
+        ...(careMode === 'clinician'
+          ? [{ id: 'sbar-soap', label: 'SBAR / SOAP', content: <EhrClipboardPlugin data={pass} /> }]
+          : []),
+        {
+          id: 'trajectory',
+          label: 'Trajectory',
+          content: (
+            <TrajectoryPlugin
+              data={pass}
+              onTrendChange={(trend) => {
+                const courseLabel =
+                  trend === 'Worsening'
+                    ? 'Getting worse'
+                    : trend === 'Stable'
+                      ? 'Staying the same'
+                      : trend === 'Improving'
+                        ? 'Slightly improving'
+                        : trend === 'Fluctuating'
+                          ? 'Comes & goes'
+                          : undefined
+                if (!courseLabel) return
+                setPass((current) => {
+                  if (!current) return current
+                  const next = { ...current, course: courseLabel }
+                  save(next)
+                  return next
+                })
+              }}
+            />
+          ),
+        },
+        { id: 'dosing', label: 'Dosing', content: <DosingTimerPlugin data={pass} /> },
+        {
+          id: 'school',
+          label: 'School note',
+          content: (
+            <div className="flex flex-col gap-4">
+              <SchoolExcusePlugin data={pass} />
+              <div className="flex flex-col items-start gap-2 border-t border-[#F1F5F9] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setSchoolMode((value) => !value)}
+                  aria-pressed={schoolMode}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E2E8F0] bg-white px-3 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
+                >
+                  <GraduationCap className="size-4" aria-hidden="true" />
+                  {schoolMode ? 'Hide School / Camp / Coach Note' : 'Open School / Camp / Coach Note'}
+                </button>
+                {schoolMode && (
+                  <>
+                    <SchoolPassCard data={pass} className="max-w-md" />
+                    <button
+                      type="button"
+                      onClick={() => printSchoolPass(pass)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#0F766E] px-3 text-xs font-semibold text-white"
+                    >
+                      <Printer className="size-3.5" aria-hidden="true" />
+                      Print Coach Card
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ),
+        },
+        { id: 'bilingual', label: 'EN | ES', content: <BilingualExamPlugin data={pass} /> },
+        {
+          id: 'follow-up',
+          label: 'Follow-up',
+          content: <FollowUpChecklist data={pass} storageKey={pass.passId} />,
+        },
+      ]
+    : []
+
   return (
     <div className="relative mx-auto w-full max-w-4xl overflow-hidden rounded-md border border-border bg-card">
       {/* Progress bar */}
@@ -538,24 +817,14 @@ export function CheckupStepper() {
         {!done && (
           <>
           <div className="mb-4 flex flex-col gap-2.5">
-            <ScenarioSwitcher compact activeId={currentScenarioId} onSelect={(scenario) => loadScenario(scenario.id)} />
+            <ScenarioSwitcher compact activeId={currentScenarioId} onSelect={(scenario) => requestScenario(scenario.id)} />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                 Private · Saved on this device
               </span>
             </div>
           </div>
-          <FamilyProfileBar
-            className="mb-4"
-            current={{
-              name: patientName,
-              age,
-              weightLbs: parseWeight(weight).lbs ? String(parseWeight(weight).lbs) : '',
-              allergies,
-              conditions,
-            }}
-            onApply={applyProfile}
-          />
+          <ProfileContextBar profile={contextProfile} onSwitch={requestSwitch} className="mb-4" />
           <ReadinessMeter data={readinessDraft} onJump={jumpToReadiness} className="mb-5" />
           </>
         )}
@@ -1522,6 +1791,8 @@ export function CheckupStepper() {
                 </p>
               </div>
 
+              <ProfileContextBar profile={contextProfile} onSwitch={requestSwitch} className="w-full max-w-3xl" />
+
               <div className="flex w-full max-w-3xl flex-col gap-3">
                 <ModeToggle mode={careMode} onChange={setCareMode} className="self-center" />
                 <ReadinessMeter data={pass} onJump={jumpToReadiness} />
@@ -1543,80 +1814,20 @@ export function CheckupStepper() {
                 </motion.div>
               </div>
 
-              {/* ER triage warning when emergency signs were selected */}
+              {/* Triage & red-flag engine */}
               <div className="w-full max-w-3xl">
-                <ErTriageBanner triage={triage} />
+                <TriageRedFlagPlugin data={pass} />
               </div>
 
-              {/* Clinician view: dense SBAR / SOAP documentation with one-click copy */}
-              {careMode === 'clinician' && (
-                <div className="w-full max-w-3xl">
-                  <SbarSoapBlocks data={pass} />
-                </div>
+              {/* Deep clinical drawers tucked into tabs */}
+              {clinicalTabs.length > 0 && (
+                <ToolTabs
+                  className="w-full max-w-3xl"
+                  label="Clinical tools"
+                  tabs={clinicalTabs}
+                  defaultId={careMode === 'clinician' ? 'sbar-soap' : 'trajectory'}
+                />
               )}
-
-              {/* Interactive symptom trajectory timeline */}
-              <TrajectoryTimeline
-                data={pass}
-                className="w-full max-w-3xl"
-                onTrendChange={(trend) => {
-                  const courseLabel =
-                    trend === 'Worsening'
-                      ? 'Getting worse'
-                      : trend === 'Stable'
-                        ? 'Staying the same'
-                        : trend === 'Improving'
-                          ? 'Slightly improving'
-                          : trend === 'Fluctuating'
-                            ? 'Comes & goes'
-                            : undefined
-                  if (!courseLabel) return
-                  setPass((current) => {
-                    if (!current) return current
-                    const next = { ...current, course: courseLabel }
-                    save(next)
-                    return next
-                  })
-                }}
-              />
-
-              {/* Follow-up and care checklist */}
-              <FollowUpChecklist data={pass} storageKey={pass.passId} className="w-full max-w-3xl" />
-
-              {/* Weight-based dosing reference + last-dose timer log */}
-              <DosingReferenceCard data={pass} className="w-full max-w-3xl" />
-
-              {/* After-visit / school return draft */}
-              <SchoolReturnTemplate data={pass} className="w-full max-w-3xl" />
-
-              {/* School / Camp / Coach Pass toggle */}
-              <div className="flex w-full max-w-xl flex-col items-center gap-3 rounded-md border border-border bg-secondary/30 p-4">
-                <button
-                  type="button"
-                  onClick={() => setSchoolMode((value) => !value)}
-                  aria-pressed={schoolMode}
-                  className={cn(
-                    'flex h-11 items-center gap-2 rounded-full px-5 text-sm font-bold transition-colors',
-                    schoolMode ? 'bg-primary text-primary-foreground' : 'border-2 border-border bg-card text-foreground hover:border-primary/40',
-                  )}
-                >
-                  <GraduationCap className="size-4" aria-hidden="true" />
-                  {schoolMode ? 'Hide School / Camp / Coach Note' : 'School / Camp / Coach Note'}
-                </button>
-                {schoolMode && (
-                  <>
-                    <SchoolPassCard data={pass} className="max-w-md" />
-                    <button
-                      type="button"
-                      onClick={() => printSchoolPass(pass)}
-                      className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground"
-                    >
-                      <Printer className="size-3.5" aria-hidden="true" />
-                      Print Coach Card
-                    </button>
-                  </>
-                )}
-              </div>
 
               {/* 3 primary actions */}
               <motion.div
@@ -1844,6 +2055,29 @@ export function CheckupStepper() {
           <HandoffSharePanel pass={pass} onClose={() => setHandoffOpen(false)} />
         </Modal>
       )}
+
+      <ProfileGate
+        open={gateIntent !== null}
+        onClose={() => setGateIntent(null)}
+        initialProfile={gateIntent?.kind === 'scenario' ? null : activeProfile}
+        initialDraft={gateInitialDraft}
+        intentLabel={
+          gateIntent?.kind === 'scenario'
+            ? 'Confirm who this scenario pass is for'
+            : gateIntent?.kind === 'generate'
+              ? 'Confirm profile before generating the pass'
+              : 'Switch profile / edit role'
+        }
+        confirmLabel={gateIntent?.kind === 'generate' ? 'Confirm & generate pass' : 'Confirm profile & continue'}
+        onConfirm={handleProfileConfirm}
+      />
+      <ClinicalTransition
+        key={transition?.nonce ?? 0}
+        active={Boolean(transition)}
+        title={transition?.title}
+        steps={transition?.steps ?? []}
+        onDone={finishTransition}
+      />
 
       {/* Share Link / QR Modal */}
       {pass && (

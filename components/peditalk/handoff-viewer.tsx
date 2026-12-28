@@ -23,13 +23,23 @@ import {
   translateHandoffFreeText,
   type HandoffPayload,
 } from '@/lib/handoff'
-import { buildFullIntakeText, evaluateTriage } from '@/lib/clinical'
+import { buildFullIntakeText, parseWeight } from '@/lib/clinical'
 import { translateKnown, type Language } from '@/lib/spanish'
-import { ErTriageBanner, FollowUpChecklist, SbarSoapBlocks, TrajectoryTimeline } from './clinical-docs'
-import { DosingReferenceCard } from './dosing-reference-card'
+import { FollowUpChecklist } from './clinical-docs'
 import { ModeToggle, type CareMode } from './mode-toggle'
 import { ReadinessMeter } from './readiness-meter'
-import { SchoolReturnTemplate } from './school-return-template'
+import { ClinicalTransition } from './clinical-transition'
+import { ProfileContextBar, type ProfileContext } from './profile-context-bar'
+import { ProfileGate } from './profile-gate'
+import { ToolTabs } from './tool-tabs'
+import { TriageRedFlagPlugin } from './plugins/triage-red-flag-plugin'
+import { DosingTimerPlugin } from './plugins/dosing-timer-plugin'
+import { EhrClipboardPlugin } from './plugins/ehr-clipboard-plugin'
+import { TrajectoryPlugin } from './plugins/trajectory-plugin'
+import { BilingualExamPlugin } from './plugins/bilingual-exam-plugin'
+import { SchoolExcusePlugin } from './plugins/school-excuse-plugin'
+import { profileWeightText, type FamilyProfile, type SubjectRole, type SubmittedBy, type FamilyProfileInput } from '@/lib/family-profiles'
+import { SUBMITTED_BY_OPTIONS } from '@/lib/family-profiles'
 import { cn } from '@/lib/utils'
 
 type LoadState =
@@ -62,6 +72,8 @@ export function HandoffViewer({ code }: { code: string }) {
   const [mode, setMode] = useState<CareMode>('clinician')
   const [copied, setCopied] = useState(false)
   const [copiedFull, setCopiedFull] = useState(false)
+  const [profileOverride, setProfileOverride] = useState<ProfileContext | null>(null)
+  const [gateOpen, setGateOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -91,21 +103,59 @@ export function HandoffViewer({ code }: { code: string }) {
 
   const payload = state.status === 'ready' ? state.payload : null
   const sbar = useMemo(() => (payload ? payload.sbar[lang] : null), [payload, lang])
-  const passData = useMemo(() => (payload ? handoffToPassData(payload) : null), [payload])
-  const triage = useMemo(
-    () =>
-      payload
-        ? evaluateTriage({
-            symptomIds: [],
-            concernLabels: payload.concerns,
-            description: payload.description,
-            redFlags: payload.redFlags,
-            temperature: payload.temperature,
-            age: payload.age,
-          })
-        : null,
-    [payload],
-  )
+  const basePassData = useMemo(() => (payload ? handoffToPassData(payload) : null), [payload])
+  const passData = useMemo(() => {
+    if (!basePassData) return null
+    if (!profileOverride) return basePassData
+    return {
+      ...basePassData,
+      patientName: profileOverride.name || basePassData.patientName,
+      age: profileOverride.age || basePassData.age,
+      weight: profileOverride.weight || basePassData.weight,
+      allergies: profileOverride.allergies || basePassData.allergies,
+      conditions: profileOverride.conditions || basePassData.conditions,
+      submittedBy: profileOverride.submittedBy || basePassData.submittedBy,
+      consentNote: profileOverride.consentNote || basePassData.consentNote,
+      activeMeds: profileOverride.activeMeds || basePassData.activeMeds,
+      pharmacy: profileOverride.pharmacy || basePassData.pharmacy,
+      pediatrician: profileOverride.pediatrician || basePassData.pediatrician,
+      subjectRole: profileOverride.role || basePassData.subjectRole,
+    }
+  }, [basePassData, profileOverride])
+
+  const activeContext: ProfileContext | null = payload
+    ? {
+        name: profileOverride?.name || payload.patientName,
+        role: profileOverride?.role || payload.subjectRole,
+        age: profileOverride?.age || payload.age,
+        weight: profileOverride?.weight || payload.weight,
+        submittedBy: profileOverride?.submittedBy || payload.submittedBy || payload.relationship,
+        consentNote: profileOverride?.consentNote || payload.consentNote,
+        allergies: profileOverride?.allergies || payload.allergies,
+        conditions: profileOverride?.conditions || payload.conditions,
+        activeMeds: profileOverride?.activeMeds || payload.activeMeds,
+        pharmacy: profileOverride?.pharmacy || payload.pharmacy,
+        pediatrician: profileOverride?.pediatrician || payload.pediatrician,
+      }
+    : null
+
+  const gateDraft: Partial<FamilyProfileInput> | null = payload
+    ? {
+        name: activeContext?.name || payload.patientName,
+        role: (activeContext?.role || 'child') as SubjectRole,
+        age: activeContext?.age || payload.age || '',
+        weightLbs: String(parseWeight(activeContext?.weight || payload.weight).lbs ?? ''),
+        allergies: activeContext?.allergies || payload.allergies || '',
+        conditions: activeContext?.conditions || payload.conditions || '',
+        activeMeds: activeContext?.activeMeds || payload.activeMeds || '',
+        pharmacy: activeContext?.pharmacy || payload.pharmacy || '',
+        pediatrician: activeContext?.pediatrician || payload.pediatrician || '',
+        ...(SUBMITTED_BY_OPTIONS.includes(activeContext?.submittedBy as SubmittedBy)
+          ? { submittedBy: activeContext?.submittedBy as SubmittedBy }
+          : {}),
+        ...(activeContext?.consentNote ? { consentNote: activeContext.consentNote } : {}),
+      }
+    : null
 
   const fullIntakeText = useMemo(() => (passData ? buildFullIntakeText(passData) : ''), [passData])
 
@@ -133,6 +183,23 @@ export function HandoffViewer({ code }: { code: string }) {
     }
   }, [payload, lang])
 
+  const handleProfileConfirm = (family: FamilyProfile) => {
+    setProfileOverride({
+      name: family.name,
+      role: family.role,
+      age: family.age,
+      weight: profileWeightText(family) || activeContext?.weight || '',
+      submittedBy: family.submittedBy,
+      consentNote: family.consentNote,
+      allergies: family.allergies,
+      conditions: family.conditions,
+      activeMeds: family.activeMeds,
+      pharmacy: family.pharmacy,
+      pediatrician: family.pediatrician,
+    })
+    setGateOpen(false)
+  }
+
   const exportFhir = useCallback(() => {
     if (!payload) return
     const bundle = handoffFhirBundle(payload)
@@ -151,8 +218,12 @@ export function HandoffViewer({ code }: { code: string }) {
 
   if (state.status === 'loading') {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-white p-6 text-foreground">
-        <p className="font-mono text-sm font-bold uppercase tracking-widest text-muted-foreground">Loading handoff…</p>
+      <main className="min-h-screen bg-white text-foreground">
+        <ClinicalTransition
+          active
+          title="Opening handoff record"
+          steps={['Verifying handoff code', 'Loading intake summary', 'Formatting SBAR/SOAP']}
+        />
       </main>
     )
   }
@@ -228,11 +299,15 @@ export function HandoffViewer({ code }: { code: string }) {
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
                   PediTalk Clinic Handoff
                 </p>
-                <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{data.patientName}</h1>
+                <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+                  {activeContext?.name || data.patientName}
+                </h1>
                 <p className="text-sm font-semibold text-muted-foreground">
                   {[
-                    data.age ? `${lang === 'es' ? 'Edad' : 'Age'} ${data.age}` : null,
-                    data.weight || null,
+                    (activeContext?.age || data.age)
+                      ? `${lang === 'es' ? 'Edad' : 'Age'} ${activeContext?.age || data.age}`
+                      : null,
+                    activeContext?.weight || data.weight || null,
                     tr(data.relationship),
                   ]
                     .filter(Boolean)
@@ -321,14 +396,17 @@ export function HandoffViewer({ code }: { code: string }) {
           </div>
         </header>
 
-        {/* ER triage banner */}
-        {triage && <ErTriageBanner triage={triage} />}
+        {/* Triage & red-flag engine banner */}
+        {passData && <TriageRedFlagPlugin data={passData} lang={lang} />}
 
         {/* Boundary notice */}
         <div className="print-avoid-break flex items-start gap-2.5 rounded-md border border-[#CBD5E1] bg-[#F8FAFC] px-4 py-3 text-xs font-semibold leading-relaxed text-foreground">
           <ShieldAlert className="mt-0.5 size-4 shrink-0 text-[#475569]" aria-hidden="true" />
           <p>{t.disclaimer}</p>
         </div>
+
+        {/* Active profile context bar + switch / edit role */}
+        <ProfileContextBar profile={activeContext} onSwitch={() => setGateOpen(true)} />
 
         {mode === 'clinician' ? (
         <div className="grid gap-4 lg:grid-cols-[1.55fr_0.85fr]">
@@ -339,7 +417,7 @@ export function HandoffViewer({ code }: { code: string }) {
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{t.chiefComplaint}</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {data.concerns.map((item) => (
-                  <span key={item} className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-sm font-semibold text-foreground">
+                  <span key={item} className="rounded bg-[#F8FAFC] px-2 py-0.5 text-sm font-semibold text-foreground">
                     {tr(item)}
                   </span>
                 ))}
@@ -389,20 +467,29 @@ export function HandoffViewer({ code }: { code: string }) {
               </div>
             </section>
 
-            {/* Structured SBAR / SOAP copy blocks */}
-            {passData && <SbarSoapBlocks data={passData} />}
-
-            {/* Trajectory */}
-            {passData && <TrajectoryTimeline data={passData} />}
-
-            {/* Follow-up checklist */}
-            {passData && <FollowUpChecklist data={passData} storageKey={`handoff-${data.passId}`} />}
-
-            {/* Weight-based dosing reference + last-dose timer log */}
-            {passData && <DosingReferenceCard data={passData} />}
-
-            {/* After-visit / school return draft */}
-            {passData && <SchoolReturnTemplate data={passData} />}
+            {/* Deep clinical drawers tucked into tabs */}
+            {passData && (
+              <ToolTabs
+                label="Handoff clinical tools"
+                defaultId="sbar-soap"
+                tabs={[
+                  { id: 'sbar-soap', label: 'SBAR / SOAP', content: <EhrClipboardPlugin data={passData} /> },
+                  { id: 'trajectory', label: 'Trajectory', content: <TrajectoryPlugin data={passData} /> },
+                  { id: 'dosing', label: 'Dosing', content: <DosingTimerPlugin data={passData} /> },
+                  {
+                    id: 'school',
+                    label: 'School note',
+                    content: <SchoolExcusePlugin data={passData} handoffCode={data.passId} />,
+                  },
+                  { id: 'bilingual', label: 'EN | ES', content: <BilingualExamPlugin data={passData} defaultLang={lang} /> },
+                  {
+                    id: 'follow-up',
+                    label: 'Follow-up',
+                    content: <FollowUpChecklist data={passData} storageKey={`handoff-${data.passId}`} />,
+                  },
+                ]}
+              />
+            )}
           </div>
 
           <div className="flex flex-col gap-4">
@@ -412,8 +499,8 @@ export function HandoffViewer({ code }: { code: string }) {
               <dl className="mt-3 flex flex-col gap-2.5 text-sm">
                 <div
                   className={cn(
-                    'rounded-md border p-3',
-                    data.allergies ? 'border-[#FCA5A5] bg-[#FEF2F2] text-[#7F1D1D]' : 'border-border bg-[#F8FAFC]',
+                    'rounded-md p-3',
+                    data.allergies ? 'bg-[#FEF2F2] text-[#7F1D1D]' : 'bg-[#F8FAFC]',
                   )}
                 >
                   <dt className={SECTION_LABEL}>{t.allergies}</dt>
@@ -421,18 +508,18 @@ export function HandoffViewer({ code }: { code: string }) {
                     {data.allergies ? tt(data.allergies) : lang === 'es' ? 'Ninguna reportada' : 'None reported'}
                   </dd>
                 </div>
-                <div className="rounded-md border border-border bg-[#F8FAFC] p-3">
+                <div className="rounded-md bg-[#F8FAFC] p-3">
                   <dt className={SECTION_LABEL}>{t.meds}</dt>
                   <dd className="mt-0.5 font-semibold">{data.medsTried ? tt(data.medsTried) : t.none}</dd>
                 </div>
-                <div className="rounded-md border border-border bg-[#F8FAFC] p-3">
+                <div className="rounded-md bg-[#F8FAFC] p-3">
                   <dt className={SECTION_LABEL}>{t.conditions}</dt>
                   <dd className="mt-0.5 font-semibold">{data.conditions ? tt(data.conditions) : t.none}</dd>
                 </div>
                 <div
                   className={cn(
-                    'rounded-md border p-3',
-                    data.highRiskFlag ? 'border-[#FCA5A5] bg-[#FEF2F2]' : 'border-border bg-[#F8FAFC]',
+                    'rounded-md p-3',
+                    data.highRiskFlag ? 'bg-[#FEF2F2]' : 'bg-[#F8FAFC]',
                   )}
                 >
                   <dt className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">
@@ -442,7 +529,7 @@ export function HandoffViewer({ code }: { code: string }) {
                   {data.redFlags.length > 0 ? (
                     <dd className="mt-1.5 flex flex-wrap gap-1.5">
                       {data.redFlags.map((flag) => (
-                        <span key={flag} className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-xs font-semibold text-foreground">
+                        <span key={flag} className="rounded bg-white px-2 py-0.5 text-xs font-semibold text-foreground">
                           ✓ {tr(flag)}
                         </span>
                       ))}
@@ -562,7 +649,7 @@ export function HandoffViewer({ code }: { code: string }) {
                 {data.redFlags.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {data.redFlags.map((flag) => (
-                      <span key={flag} className="rounded border border-[#FCA5A5] bg-white px-2 py-0.5 text-xs font-bold text-[#991B1B]">
+                      <span key={flag} className="rounded bg-white px-2 py-0.5 text-xs font-bold text-[#991B1B]">
                         ✓ {tr(flag)}
                       </span>
                     ))}
@@ -588,15 +675,37 @@ export function HandoffViewer({ code }: { code: string }) {
                 )}
               </section>
 
-              <SchoolReturnTemplate data={passData} />
+              <ToolTabs
+                label="Parent clinical tools"
+                defaultId="trajectory"
+                tabs={[
+                  { id: 'trajectory', label: 'Trajectory', content: <TrajectoryPlugin data={passData} /> },
+                  { id: 'dosing', label: 'Dosing', content: <DosingTimerPlugin data={passData} /> },
+                  {
+                    id: 'school',
+                    label: 'School note',
+                    content: <SchoolExcusePlugin data={passData} handoffCode={data.passId} />,
+                  },
+                  { id: 'bilingual', label: 'EN | ES', content: <BilingualExamPlugin data={passData} defaultLang={lang} /> },
+                ]}
+              />
             </div>
 
             <div className="flex flex-col gap-4">
               <FollowUpChecklist data={passData} storageKey={`handoff-${data.passId}`} />
-              <DosingReferenceCard data={passData} />
             </div>
           </div>
         ) : null}
+
+        <ProfileGate
+          open={gateOpen}
+          onClose={() => setGateOpen(false)}
+          initialProfile={null}
+          initialDraft={gateDraft}
+          intentLabel="Switch profile / edit role for this handoff context"
+          confirmLabel="Confirm & update profile context"
+          onConfirm={handleProfileConfirm}
+        />
 
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-[11px] leading-relaxed text-muted-foreground">
           <p className="max-w-3xl">

@@ -20,6 +20,15 @@ export type HandoffPayload = {
   age: string
   weight: string
   relationship: string
+  /** Profile ownership & relationship metadata (optional for older payloads). */
+  profileId?: string
+  subjectRole?: 'child' | 'teen' | 'self'
+  dob?: string
+  submittedBy?: string
+  consentNote?: string
+  activeMeds?: string
+  pharmacy?: string
+  pediatrician?: string
   concerns: string[]
   description: string
   duration: string
@@ -80,6 +89,14 @@ export function buildHandoffPayload(
     age: data.age || '',
     weight: data.weight || '',
     relationship: data.relationship || 'Self / Teen',
+    profileId: data.profileId,
+    subjectRole: data.subjectRole,
+    dob: data.dob,
+    submittedBy: data.submittedBy,
+    consentNote: data.consentNote,
+    activeMeds: data.activeMeds,
+    pharmacy: data.pharmacy,
+    pediatrician: data.pediatrician,
     concerns,
     description: data.description || '',
     duration: data.duration || '',
@@ -135,6 +152,14 @@ export function handoffToPassData(payload: HandoffPayload): PassData {
     age: payload.age,
     weight: payload.weight,
     relationship: payload.relationship as PassData['relationship'],
+    profileId: payload.profileId,
+    subjectRole: payload.subjectRole,
+    dob: payload.dob,
+    submittedBy: payload.submittedBy,
+    consentNote: payload.consentNote,
+    activeMeds: payload.activeMeds,
+    pharmacy: payload.pharmacy,
+    pediatrician: payload.pediatrician,
     concern: payload.concerns[0] || 'Checkup concern',
     categories: payload.concerns,
     description: payload.description,

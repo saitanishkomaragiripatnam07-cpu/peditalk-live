@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Copy, Check, Printer, QrCode, Stethoscope } from 'lucide-react'
 import { LogoMark } from './logo'
+import { ClinicalTransition } from './clinical-transition'
 
 function buildUrl(origin: string, clinic: string, medium: string) {
   const base = origin || 'https://mypeditalk.com'
@@ -21,6 +22,7 @@ export function ClinicKit() {
   const [clinic, setClinic] = useState('')
   const [medium, setMedium] = useState<'tent-card' | 'poster' | 'flyer'>('tent-card')
   const [copied, setCopied] = useState(false)
+  const [entering, setEntering] = useState(true)
 
   useEffect(() => {
     setOrigin(window.location.origin)
@@ -41,6 +43,12 @@ export function ClinicKit() {
 
   return (
     <div className="clinic-kit-root min-h-screen bg-[#F8FAFC] px-4 py-6 text-foreground sm:px-6">
+      <ClinicalTransition
+        active={entering}
+        title="Opening clinic kit"
+        steps={['Loading clinic kit settings', 'Formatting printable cards', 'Ready to print']}
+        onDone={() => setEntering(false)}
+      />
       {/* Print-only clinical header */}
       <header className="hidden print:block print:border-b print:border-[#0F172A] print:pb-2">
         <p className="text-sm font-extrabold text-[#0F172A]">

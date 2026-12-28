@@ -285,6 +285,188 @@ export function evaluateTriage(input: {
   }
 }
 
+export type RedFlagCategory = 'Airway' | 'Breathing' | 'Perfusion' | 'Neuro'
+
+export type RedFlagTrigger = {
+  category: RedFlagCategory
+  label: string
+  detail: string
+  source: 'flag' | 'symptom' | 'vital' | 'age'
+}
+
+export type RedFlagEngineResult = TriageResult & {
+  triggers: RedFlagTrigger[]
+  escalated: boolean
+}
+
+function parseSpo2(vitals?: string): number | null {
+  if (!vitals) return null
+  const match = vitals.match(/spo2\s*[:=]?\s*(\d{2,3})/i) ?? vitals.match(/sat(?:uration)?\s*[:=]?\s*(\d{2,3})/i)
+  if (!match) return null
+  const value = Number(match[1])
+  return Number.isFinite(value) && value > 0 && value <= 100 ? value : null
+}
+
+/**
+ * Airway / Breathing / Perfusion / Neuro red-flag engine.
+ * Returns the base triage result plus exact trigger reasons and auto-escalation.
+ */
+export function evaluateRedFlagEngine(data: PassData): RedFlagEngineResult {
+  const labels = getAllConcerns(data)
+  const symptomIds = concerns
+    .filter((item) => labels.some((label) => label.toLowerCase() === item.label.toLowerCase()))
+    .map((item) => item.id)
+  const durationMap: Record<string, string> = {
+    'A day or two': 'days',
+    'About a week': 'week',
+    'A few weeks+': 'weeks',
+    'Comes and goes': 'onoff',
+  }
+  const base = evaluateTriage({
+    symptomIds,
+    customSymptoms: data.customSymptoms,
+    concernLabels: labels,
+    description: data.description,
+    durationId: durationMap[data.duration] ?? '',
+    course: data.course,
+    redFlags: data.redFlags,
+    temperature: data.temperature,
+    age: data.age,
+  })
+
+  const text = `${data.description ?? ''} ${(data.customSymptoms ?? []).join(' ')} ${labels.join(' ')}`.toLowerCase()
+  const flags = data.redFlags ?? []
+  const triggers: RedFlagTrigger[] = []
+  const add = (trigger: RedFlagTrigger) => {
+    if (!triggers.some((item) => item.label === trigger.label && item.category === trigger.category)) {
+      triggers.push(trigger)
+    }
+  }
+
+  // Airway
+  if (flags.includes('Trouble breathing') && /stridor|drool|cannot swallow|can'?t swallow|throat clos|tongue swell/.test(text)) {
+    add({
+      category: 'Airway',
+      label: 'Airway compromise signs',
+      detail: 'Trouble breathing with stridor, drooling, trouble swallowing, or tongue/throat swelling.',
+      source: 'flag',
+    })
+  }
+  if (/stridor|drooling|can'?t swallow|trouble swallowing|throat clos|tongue swell/.test(text)) {
+    add({
+      category: 'Airway',
+      label: 'Airway warning sign',
+      detail: 'Stridor, drooling, trouble swallowing, or throat/tongue swelling in the description.',
+      source: 'symptom',
+    })
+  }
+
+  // Breathing
+  if (flags.includes('Trouble breathing')) {
+    add({
+      category: 'Breathing',
+      label: 'Trouble breathing flag',
+      detail: 'The family marked “Trouble breathing” in the safety screen.',
+      source: 'flag',
+    })
+  }
+  if (/can'?t breathe|cannot breathe|struggling to breathe|gasping|wheez|retraction|blue lips|gray lips|grunting|nasal flaring/.test(text)) {
+    add({
+      category: 'Breathing',
+      label: 'Breathing difficulty described',
+      detail: 'Description or custom symptom includes wheezing, retractions, gasping, grunting, or blue/gray lips.',
+      source: 'symptom',
+    })
+  }
+  const spo2 = parseSpo2(data.vitals)
+  if (spo2 !== null && spo2 < 92) {
+    add({
+      category: 'Breathing',
+      label: `Low oxygen saturation (${spo2}%)`,
+      detail: 'SpO2 below 92% was recorded in the vitals strip.',
+      source: 'vital',
+    })
+  }
+
+  // Perfusion / circulation
+  if (flags.includes('Dizziness / fainting') || /passed out|fainted|unconscious|pale|mottled|capillary refill|blood in vomit|blood in stool|rigid belly/.test(text)) {
+    add({
+      category: 'Perfusion',
+      label: flags.includes('Dizziness / fainting') ? 'Fainting or dizziness flag' : 'Perfusion warning sign',
+      detail: flags.includes('Dizziness / fainting')
+        ? 'The family marked “Dizziness / fainting” in the safety screen.'
+        : 'Description includes fainting, pallor, poor perfusion, bleeding, or a rigid belly.',
+      source: flags.includes('Dizziness / fainting') ? 'flag' : 'symptom',
+    })
+  }
+  if (flags.includes('Can’t keep fluids down')) {
+    add({
+      category: 'Perfusion',
+      label: 'Dehydration risk flag',
+      detail: 'The family marked “Can’t keep fluids down” — dehydration can reduce perfusion.',
+      source: 'flag',
+    })
+  }
+
+  // Neurologic
+  if (flags.includes('Head hit / sports injury')) {
+    add({
+      category: 'Neuro',
+      label: 'Head injury flag',
+      detail: 'The family marked “Head hit / sports injury” in the safety screen.',
+      source: 'flag',
+    })
+  }
+  if (/seizure|convulsion|unconscious|hard to wake|stiff neck|worst[- ]ever headache|confus|passed out|fainted/.test(text)) {
+    add({
+      category: 'Neuro',
+      label: 'Neurologic warning sign',
+      detail: 'Description includes seizure, fainting, confusion, hard to wake, stiff neck, or worst-ever headache.',
+      source: 'symptom',
+    })
+  }
+
+  const emergencyCategories = new Set<RedFlagCategory>(['Airway', 'Breathing'])
+  const urgentCategories = new Set<RedFlagCategory>(['Perfusion', 'Neuro'])
+  const hasEmergency = triggers.some((trigger) => emergencyCategories.has(trigger.category))
+  const hasUrgent = triggers.some((trigger) => urgentCategories.has(trigger.category))
+
+  let level: TriageLevel = base.level
+  if (hasEmergency) level = 'emergency'
+  else if (hasUrgent && (level === 'routine' || level === 'soon')) level = 'urgent'
+
+  const priority: Record<TriageLevel, number> = { emergency: 3, urgent: 2, soon: 1, routine: 0 }
+  if (priority[level] < priority[base.level]) level = base.level
+
+  const triggerReasons = triggers.map((trigger) => `${trigger.category}: ${trigger.detail}`)
+  const reasons = Array.from(new Set([...triggerReasons, ...base.reasons])).slice(0, 6)
+
+  const escalated = level !== base.level
+  if (level === 'emergency') {
+    return {
+      level,
+      label: 'Emergency signs — call 911 or go to the ER now',
+      advice: 'Do not wait for an appointment. Call 911 or go to the nearest emergency department.',
+      reasons,
+      suggestedFlags: base.suggestedFlags,
+      triggers,
+      escalated,
+    }
+  }
+  if (level === 'urgent') {
+    return {
+      level,
+      label: 'Urgent — same-day call or visit',
+      advice: 'Call the clinic now or seek same-day care. Go to the ER if breathing or alertness changes.',
+      reasons,
+      suggestedFlags: base.suggestedFlags,
+      triggers,
+      escalated,
+    }
+  }
+  return { ...base, reasons, triggers, escalated }
+}
+
 export function parseTemperatureF(input?: string): number | null {
   if (!input) return null
   const match = input.match(/(-?\d+(?:\.\d+)?)/)
@@ -662,12 +844,19 @@ export function buildFullIntakeText(data: PassData): string {
   return [
     `PediTalk Full Clinical Intake — ${data.patientName || 'Patient'} · ${data.passId}`,
     `Patient: ${data.patientName || 'Patient'}${data.age ? ` · Age ${data.age}` : ''}${data.weight ? ` · ${data.weight}` : ''}`,
-    `Submitted by: ${data.relationship || 'Self / Teen'}`,
+    `Submitted by: ${data.submittedBy || data.relationship || 'Self / Teen'}`,
+    data.subjectRole ? `Subject role: ${data.subjectRole}` : null,
+    data.consentNote ? `Consent / proxy note: ${data.consentNote}` : null,
+    data.dob ? `DOB: ${data.dob}` : null,
     `Presenting concerns: ${concernsList.join(', ') || 'Checkup concern'}`,
     `Duration: ${data.duration}${data.course ? ` · ${data.course}` : ''}`,
     `Temperature: ${data.temperature || 'Not measured'}`,
     `Vitals: ${data.vitals || 'Not recorded'}`,
     `Allergies: ${data.allergies || 'None reported'}`,
+    data.conditions ? `Chronic conditions: ${data.conditions}` : null,
+    data.activeMeds ? `Active medications: ${data.activeMeds}` : null,
+    data.pharmacy ? `Preferred pharmacy: ${data.pharmacy}` : null,
+    data.pediatrician ? `Primary pediatrician: ${data.pediatrician}` : null,
     `Meds / home care tried: ${data.medsTried || 'None reported'}`,
     `Safety flags: ${data.redFlags?.length ? data.redFlags.join(', ') : 'None checked'}`,
     `Priority question: ${data.question}`,

@@ -337,7 +337,7 @@ export function PassCard({
             {allConcerns.slice(0, 6).map((item) => (
               <span
                 key={item}
-                className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-xs font-semibold leading-tight text-foreground"
+                className="rounded bg-[#F8FAFC] px-2 py-0.5 text-xs font-semibold leading-tight text-foreground"
               >
                 {tr(item)}
               </span>
@@ -400,7 +400,7 @@ export function PassCard({
         {hasSafetyStrip && (
           <div className={cn(divider, 'flex flex-wrap gap-1.5 text-[10.5px] font-semibold leading-tight', compact ? 'px-4 py-2.5' : 'px-5 py-3')}>
             {data.allergies && (
-              <span className="inline-flex items-center gap-1 rounded border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 font-bold text-[#991B1B]">
+              <span className="inline-flex items-center gap-1 rounded bg-[#FEF2F2] px-2 py-0.5 font-bold text-[#991B1B]">
                 <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
                 {ui.allergy}: {tt(data.allergies)}
               </span>

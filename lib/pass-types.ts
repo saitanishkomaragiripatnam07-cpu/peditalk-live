@@ -69,6 +69,15 @@ export type PassData = {
   medsTried?: string // Home remedies / medications given
   allergies?: string // Known allergies
   conditions?: string // Chronic conditions (from family profile)
+  // Profile ownership & relationship (persisted with handoff payloads)
+  profileId?: string
+  subjectRole?: 'child' | 'teen' | 'self'
+  dob?: string
+  submittedBy?: string
+  consentNote?: string
+  activeMeds?: string
+  pharmacy?: string
+  pediatrician?: string
   // Imported context
   vitals?: string // Imported vitals / hydration reading summary
   pinnedQuestions?: string[] // Questions pinned from the Playbook
