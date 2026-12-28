@@ -157,7 +157,7 @@ export function Hero() {
 
         <div
           id="tour-pass"
-          className="flex w-full justify-center rounded-lg bg-[#F8FAFC] p-3 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto"
+          className="flex w-full justify-center rounded-lg bg-[#F8FAFC] p-3 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:self-start lg:overflow-y-auto"
         >
           <motion.div
             key={scenario.id}

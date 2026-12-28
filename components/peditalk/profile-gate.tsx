@@ -103,9 +103,11 @@ export function ProfileGate({
     setDraft((current) => {
       const next = { ...current, [key]: value }
       if (key === 'weightLbs' || key === 'weightKg') {
+        const target = String(value)
+        if (!target) return { ...next, weightLbs: '', weightKg: '' }
         const pair = syncWeightPair({
-          weightLbs: key === 'weightLbs' ? String(value) : current.weightLbs,
-          weightKg: key === 'weightKg' ? String(value) : current.weightKg,
+          weightLbs: key === 'weightLbs' ? target : '',
+          weightKg: key === 'weightKg' ? target : '',
         })
         return { ...next, ...pair }
       }
