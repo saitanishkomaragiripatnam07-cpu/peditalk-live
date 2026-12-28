@@ -165,6 +165,7 @@ export function PassCard({
   showSbar = false,
   careAction = false,
   initialExamMode = false,
+  compact = false,
 }: {
   data: PassData
   className?: string
@@ -172,6 +173,7 @@ export function PassCard({
   showSbar?: boolean
   careAction?: boolean
   initialExamMode?: boolean
+  compact?: boolean
 }) {
   const origin = useOrigin()
   const [lang, setLang] = useState<Language>('en')
@@ -220,7 +222,7 @@ export function PassCard({
     <div className={cn('flex w-full flex-col items-center gap-3', examMode ? 'max-w-3xl' : 'max-w-sm', className)}>
       <div className="relative flex w-full max-w-sm flex-col overflow-hidden rounded-md border border-border bg-white">
         {/* Top Triage Bar */}
-        <div className={cn('flex items-center justify-between gap-2 border-b px-4 py-2 font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]', triageTone)}>
+        <div className={cn('flex items-center justify-between gap-2 border-b font-mono text-[10px] font-extrabold uppercase tracking-[0.12em]', compact ? 'px-3.5 py-1.5' : 'px-4 py-2', triageTone)}>
           <span className="flex items-center gap-1.5">
             {urgency.level === 'High' && <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />}
             {urgencyLabel}
@@ -229,7 +231,7 @@ export function PassCard({
         </div>
 
         {/* Brand Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div className={cn('flex items-center justify-between gap-2 border-b border-border', compact ? 'px-3.5 py-2' : 'px-4 py-3')}>
           <div className="flex items-center gap-2">
             <LogoMark className="size-7 rounded" />
             <span className="text-base font-extrabold tracking-tight text-foreground">{ui.brand}</span>
@@ -267,7 +269,7 @@ export function PassCard({
         )}
 
         {/* Plain English + Exam-Room toggles */}
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5">
+        <div className={cn('flex flex-wrap items-center gap-1.5 border-b border-border', compact ? 'px-3.5 py-1.5' : 'px-4 py-2.5')}>
           <button
             type="button"
             onClick={() => setPlain((value) => !value)}
@@ -296,7 +298,7 @@ export function PassCard({
 
         {/* Patient Identity */}
         {hasPatient && (
-          <div className="flex items-center gap-2.5 border-b border-border bg-[#F8FAFC] px-4 py-2.5">
+          <div className={cn('flex items-center gap-2.5 border-b border-border bg-[#F8FAFC]', compact ? 'px-3.5 py-1.5' : 'px-4 py-2.5')}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded bg-white text-primary ring-1 ring-border">
               <UserRound className="size-4" aria-hidden="true" />
             </span>
@@ -314,7 +316,7 @@ export function PassCard({
         )}
 
         {/* Concerns */}
-        <div className="flex flex-col gap-2 px-4 pt-3.5">
+        <div className={cn('flex flex-col gap-1.5', compact ? 'px-3.5 pt-2' : 'px-4 pt-3.5')}>
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {allConcerns.length > 1 ? ui.concerns(allConcerns.length) : ui.primaryIssue}
           </p>
@@ -337,7 +339,7 @@ export function PassCard({
 
         {/* Narrative */}
         {displayDesc && (
-          <div className="px-4 pt-3">
+          <div className={compact ? 'px-3.5 pt-2' : 'px-4 pt-3'}>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.whatHappened}</p>
             <p className="mt-1 line-clamp-3 text-pretty text-xs font-medium leading-relaxed text-foreground">
               {tt(displayDesc)}
@@ -346,7 +348,7 @@ export function PassCard({
         )}
 
         {/* Duration & Course */}
-        <div className="grid grid-cols-2 gap-3 px-4 pt-3">
+        <div className={cn('grid grid-cols-2 gap-3', compact ? 'px-3.5 pt-2' : 'px-4 pt-3')}>
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{ui.duration}</p>
             <p className="text-xs font-bold leading-snug text-foreground">{tr(data.duration)}</p>
@@ -361,7 +363,7 @@ export function PassCard({
 
         {/* Safety Strip */}
         {hasSafetyStrip && (
-          <div className="mx-4 mt-3 flex flex-wrap gap-1.5 border border-border bg-[#F8FAFC] p-2.5 text-[10.5px] font-semibold leading-tight">
+          <div className={cn('flex flex-wrap gap-1.5 border border-border bg-[#F8FAFC] text-[10.5px] font-semibold leading-tight', compact ? 'mx-3.5 mt-2 p-2' : 'mx-4 mt-3 p-2.5')}>
             {data.allergies && (
               <span className="inline-flex items-center gap-1 rounded border border-[#FCA5A5] bg-[#FEF2F2] px-2 py-0.5 font-bold text-[#991B1B]">
                 <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
@@ -395,7 +397,7 @@ export function PassCard({
         )}
 
         {/* Priority Question */}
-        <div className="flex flex-col gap-1.5 px-4 pt-3.5">
+        <div className={cn('flex flex-col gap-1.5', compact ? 'px-3.5 pt-2' : 'px-4 pt-3.5')}>
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
             {ui.priorityQuestion}
           </p>
@@ -472,19 +474,25 @@ export function PassCard({
         )}
 
         {/* QR */}
-        <div className="m-4 mt-3.5 flex items-center gap-3.5 border border-border bg-[#F8FAFC] p-3 text-foreground">
-          <div data-qr={data.passId} className="flex size-[84px] shrink-0 items-center justify-center bg-white ring-1 ring-border">
+        <div className={cn('flex items-center gap-3.5 border border-border bg-[#F8FAFC] text-foreground', compact ? 'mx-3.5 mb-3 mt-2 p-2' : 'm-4 mt-3.5 p-3')}>
+          <div
+            data-qr={data.passId}
+            className={cn(
+              'flex shrink-0 items-center justify-center bg-white ring-1 ring-border',
+              compact ? 'size-[68px]' : 'size-[84px]',
+            )}
+          >
             {shareUrl ? (
               <QRCodeSVG
                 value={shareUrl}
-                size={76}
+                size={compact ? 60 : 76}
                 level="L"
                 bgColor="#FFFFFF"
                 fgColor="#0F172A"
                 title="QR code linking to standalone clinical summary page"
               />
             ) : (
-              <span className="size-[84px] bg-secondary" aria-hidden="true" />
+              <span className={compact ? 'size-[68px] bg-secondary' : 'size-[84px] bg-secondary'} aria-hidden="true" />
             )}
           </div>
           <div className="flex flex-col gap-0.5">

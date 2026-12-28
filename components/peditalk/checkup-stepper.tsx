@@ -55,7 +55,7 @@ import { Modal } from './modal'
 import { ErTriageBanner, FollowUpChecklist, SbarSoapBlocks, TrajectoryTimeline } from './clinical-docs'
 import { cn } from '@/lib/utils'
 
-const spring = { type: 'spring', stiffness: 360, damping: 32 } as const
+const spring = { duration: 0.18, ease: 'easeOut' } as const
 const relationships: Relationship[] = ['Self / Teen', 'Child', 'Family Member']
 const stepLabels = ['Who', 'Symptoms', 'Details', 'Urgency & Ask']
 
@@ -445,7 +445,7 @@ export function CheckupStepper() {
           type="button"
           onClick={done ? () => goTo(3) : () => goTo(Math.max(0, step - 1))}
           disabled={step === 0}
-          whileTap={{ scale: 0.9 }}
+          whileTap={{ scale: 0.97 }}
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card text-foreground ring-1 ring-border transition-opacity disabled:pointer-events-none disabled:opacity-0"
           aria-label={done ? 'Edit pass details' : 'Previous step'}
         >
@@ -494,6 +494,9 @@ export function CheckupStepper() {
           {done ? 'Ready' : `${step + 1}/4`}
         </span>
       </div>
+
+      {/* ER triage warning: appears immediately when emergency or urgent signs are present */}
+      <ErTriageBanner triage={triage} className="mx-5 mt-4 sm:mx-8" />
 
       {/* Step Body */}
       <div className="relative px-5 pb-7 pt-6 sm:px-8 sm:pb-9 sm:pt-8">
@@ -682,7 +685,7 @@ export function CheckupStepper() {
                       <motion.button
                         key={rel}
                         type="button"
-                        whileTap={{ scale: 0.96 }}
+                        whileTap={{ scale: 0.985 }}
                         onClick={() => setRelationship(rel)}
                         aria-pressed={selected}
                         className={cn(
@@ -714,7 +717,7 @@ export function CheckupStepper() {
 
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={nextFromPatient}
                 className="flex h-14 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
               >
@@ -770,7 +773,7 @@ export function CheckupStepper() {
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ ...spring, delay: 0.02 * i }}
                       whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.96 }}
+                      whileTap={{ scale: 0.985 }}
                       aria-pressed={selected}
                       className={cn(
                         'relative flex min-h-[104px] flex-col items-start justify-between gap-2.5 rounded-md border-2 p-3.5 text-left transition-colors',
@@ -887,7 +890,7 @@ export function CheckupStepper() {
                 </button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.99 }}
                   onClick={nextFromSymptoms}
                   className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
                 >
@@ -934,7 +937,7 @@ export function CheckupStepper() {
                       <motion.button
                         key={opt.id}
                         type="button"
-                        whileTap={{ scale: 0.96 }}
+                        whileTap={{ scale: 0.985 }}
                         onClick={() => {
                           setDurationId(opt.id)
                           setError(null)
@@ -1059,9 +1062,6 @@ export function CheckupStepper() {
                 )}
               </div>
 
-              {/* ER / red-flag triage warning banner */}
-              <ErTriageBanner triage={triage} />
-
               {/* Structured triage screening */}
               <div
                 className={cn(
@@ -1161,7 +1161,7 @@ export function CheckupStepper() {
                 </button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.99 }}
                   onClick={nextFromContext}
                   className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
                 >
@@ -1452,7 +1452,7 @@ export function CheckupStepper() {
                 </button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.99 }}
                   onClick={generatePass}
                   className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-7 text-base font-semibold text-primary-foreground"
                 >
@@ -1490,13 +1490,12 @@ export function CheckupStepper() {
                 </p>
               </div>
 
-              <div className="flex w-full max-w-3xl justify-center" style={{ perspective: 1200 }}>
+              <div className="flex w-full max-w-3xl justify-center">
                 <motion.div
-                  initial={{ rotateY: -90, rotateX: 6, y: 30, scale: 0.92, opacity: 0 }}
-                  animate={{ rotateY: 0, rotateX: 0, y: 0, scale: 1, opacity: 1 }}
-                  transition={{ type: 'spring', stiffness: 130, damping: 16 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="w-full"
-                  style={{ transformStyle: 'preserve-3d' }}
                 >
                   <PassCard data={pass} showSbar careAction notchClassName="bg-card" />
                 </motion.div>
@@ -1512,8 +1511,30 @@ export function CheckupStepper() {
                 <SbarSoapBlocks data={pass} />
               </div>
 
-              {/* Symptom trajectory timeline */}
-              <TrajectoryTimeline data={pass} className="w-full max-w-3xl" />
+              {/* Interactive symptom trajectory timeline */}
+              <TrajectoryTimeline
+                data={pass}
+                className="w-full max-w-3xl"
+                onTrendChange={(trend) => {
+                  const courseLabel =
+                    trend === 'Worsening'
+                      ? 'Getting worse'
+                      : trend === 'Stable'
+                        ? 'Staying the same'
+                        : trend === 'Improving'
+                          ? 'Slightly improving'
+                          : trend === 'Fluctuating'
+                            ? 'Comes & goes'
+                            : undefined
+                  if (!courseLabel) return
+                  setPass((current) => {
+                    if (!current) return current
+                    const next = { ...current, course: courseLabel }
+                    save(next)
+                    return next
+                  })
+                }}
+              />
 
               {/* Follow-up and care checklist */}
               <FollowUpChecklist data={pass} storageKey={pass.passId} className="w-full max-w-3xl" />
@@ -1556,7 +1577,7 @@ export function CheckupStepper() {
               >
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.985 }}
                   onClick={() => printPass(pass)}
                   className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
                 >
@@ -1565,18 +1586,18 @@ export function CheckupStepper() {
                 </motion.button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.985 }}
                   onClick={() => setHandoffOpen(true)}
-                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-[#B91C1C]-foreground"
+                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
                 >
                   <HeartHandshake className="size-4 shrink-0" aria-hidden="true" />
                   Send to Clinic
                 </motion.button>
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
+                  whileTap={{ scale: 0.985 }}
                   onClick={handleShare}
-                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background"
+                  className="flex h-13 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"
                 >
                   {copied ? <Check className="size-4 shrink-0" aria-hidden="true" /> : <Share2 className="size-4 shrink-0" aria-hidden="true" />}
                   <span aria-live="polite">{copied ? 'Link Copied!' : 'Share Simple Summary'}</span>

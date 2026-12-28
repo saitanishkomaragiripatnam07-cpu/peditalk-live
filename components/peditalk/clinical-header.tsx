@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Building2, HeartHandshake, PlayCircle, Volume2, VolumeX } from 'lucide-react'
+import { Building2, HeartHandshake, PlayCircle } from 'lucide-react'
 import { useAppNav } from './navigation-context'
 import { SpecialtyDirectory } from './specialty-directory'
 import { useV3Settings } from '@/lib/v3-settings'
@@ -106,25 +106,6 @@ export function ClinicalHeader() {
           >
             <PlayCircle className="size-3.5 text-primary" aria-hidden="true" />
             {settings.demoMode ? b(lang, 'Demo Mode on', 'Modo demo activo') : b(lang, 'Demo Mode', 'Modo demo')}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => update({ guideBuddy: !settings.guideBuddy })}
-            aria-pressed={settings.guideBuddy}
-            className={cn(
-              'flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition-colors',
-              settings.guideBuddy
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border bg-background hover:bg-secondary',
-            )}
-          >
-            {settings.guideBuddy ? (
-              <Volume2 className="size-3.5" aria-hidden="true" />
-            ) : (
-              <VolumeX className="size-3.5" aria-hidden="true" />
-            )}
-            {settings.guideBuddy ? b(lang, 'Guide Buddy on', 'Guía activa') : b(lang, 'Guide Buddy', 'Guía')}
           </button>
 
           <button

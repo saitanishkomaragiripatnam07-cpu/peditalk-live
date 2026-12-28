@@ -60,10 +60,10 @@ export function SiteHeader() {
                       onClick={() => navigate(tab.id)}
                       aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'block whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-semibold',
+                        'block whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors duration-200 ease-out',
                         isActive
-                          ? 'border-primary bg-primary text-primary-foreground'
-                          : 'border-transparent text-[#475569] hover:border-border hover:bg-[#F8FAFC] hover:text-foreground',
+                          ? 'border-transparent bg-transparent text-[#0F172A] underline decoration-primary decoration-2 underline-offset-[6px]'
+                          : 'border-transparent text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]',
                       )}
                     >
                       {b(lang, tab.en, tab.es)}
@@ -77,7 +77,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => setDirectoryOpen(true)}
-              className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-white px-3 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+              className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-white px-3 text-xs font-bold text-[#0F172A] transition-colors duration-200 ease-out hover:border-primary hover:text-primary"
             >
               <Building2 className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span className="max-w-[7.5rem] truncate">
@@ -87,7 +87,7 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => navigate('pass')}
-              className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3.5 text-xs font-bold text-primary-foreground hover:bg-[#115E59]"
+              className="flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0F766E] px-3.5 text-xs font-bold text-primary-foreground transition-colors duration-200 ease-out hover:bg-[#115E59]"
             >
               {b(lang, 'Start', 'Empezar')}
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -112,8 +112,10 @@ export function SiteHeader() {
                   onClick={() => navigate(tab.id)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex w-full flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[10px] font-bold',
-                    isActive ? 'bg-primary text-primary-foreground' : 'text-[#475569] hover:bg-[#F8FAFC]',
+                    'flex w-full flex-col items-center gap-0.5 rounded-md px-1 py-1.5 text-[10px] font-bold transition-colors duration-200 ease-out',
+                    isActive
+                      ? 'bg-[#F8FAFC] text-[#0F766E] ring-1 ring-[#CBD5E1]'
+                      : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]',
                   )}
                 >
                   <Icon className="size-5" aria-hidden="true" />

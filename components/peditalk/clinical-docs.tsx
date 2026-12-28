@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, Check, Copy, Siren } from 'lucide-react'
 import {
   buildFollowUpChecklist,
   buildSbar,
   buildSoap,
   buildTrajectory,
-  evaluateTriage,
+  type TrajectoryTrend,
   type TriageResult,
 } from '@/lib/clinical'
 import type { PassData } from '@/lib/pass-types'
@@ -25,9 +25,8 @@ export function ErTriageBanner({ triage, className }: { triage: TriageResult; cl
       role="alert"
       aria-label={emergency ? 'ER triage warning' : 'Urgent care warning'}
       className={cn(
-        'print-avoid-break w-full border-l-4 px-4 py-3.5',
-        emergency ? 'border-l-[#B91C1C] bg-[#FEF2F2] text-[#7F1D1D]' : 'border-l-[#B91C1C] bg-white text-[#0F172A]',
-        emergency ? 'border border-[#FCA5A5]' : 'border border-[#FCA5A5]',
+        'print-avoid-break w-full rounded-md border border-l-4 border-[#FCA5A5] border-l-[#B91C1C] px-4 py-3.5',
+        emergency ? 'bg-[#FEF2F2] text-[#7F1D1D]' : 'bg-white text-[#0F172A]',
         className,
       )}
     >
@@ -43,7 +42,12 @@ export function ErTriageBanner({ triage, className }: { triage: TriageResult; cl
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em]">
-            <span className={cn('rounded px-1.5 py-0.5', emergency ? 'bg-[#B91C1C] text-white' : 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FCA5A5]')}>
+            <span
+              className={cn(
+                'rounded px-1.5 py-0.5',
+                emergency ? 'bg-[#B91C1C] text-white' : 'border border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]',
+              )}
+            >
               {emergency ? 'ER Triage' : 'Urgent — Same Day'}
             </span>
             <span>{emergency ? 'Call 911 or go to the ER now' : 'Call the clinic now or seek same-day care'}</span>
@@ -96,10 +100,16 @@ function CopyButton({ text, label, copiedLabel }: { text: string; label: string;
     <button
       type="button"
       onClick={copy}
-      className="no-print inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-white px-2.5 text-xs font-bold text-foreground hover:border-primary hover:text-primary"
+      aria-live="polite"
+      className={cn(
+        'no-print inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold transition-colors duration-200 ease-out',
+        copied
+          ? 'border-primary bg-[#F0FDFA] text-primary'
+          : 'border-border bg-white text-foreground hover:border-primary hover:text-primary',
+      )}
     >
       {copied ? <Check className="size-3.5 text-primary" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-      <span aria-live="polite">{copied ? copiedLabel : label}</span>
+      <span>{copied ? copiedLabel : label}</span>
     </button>
   )
 }
@@ -133,7 +143,7 @@ export function SbarSoapBlocks({ data, className }: { data: PassData; className?
         </div>
         <dl className="flex flex-col divide-y divide-border">
           {rows.map((row) => (
-            <div key={row.key} className="flex gap-3 px-4 py-2.5">
+            <div key={row.key} className="flex gap-3 px-4 py-2.5 transition-colors duration-200 ease-out hover:bg-[#F8FAFC]">
               <dt className="flex size-6 shrink-0 items-center justify-center rounded bg-primary font-mono text-[11px] font-extrabold text-primary-foreground">
                 {row.key}
               </dt>
@@ -156,7 +166,7 @@ export function SbarSoapBlocks({ data, className }: { data: PassData; className?
         </div>
         <dl className="flex flex-col divide-y divide-border">
           {soapRows.map((row) => (
-            <div key={row.key} className="flex gap-3 px-4 py-2.5">
+            <div key={row.key} className="flex gap-3 px-4 py-2.5 transition-colors duration-200 ease-out hover:bg-[#F8FAFC]">
               <dt className="flex size-6 shrink-0 items-center justify-center rounded bg-primary font-mono text-[11px] font-extrabold text-primary-foreground">
                 {row.key}
               </dt>
@@ -180,14 +190,64 @@ const TREND_STYLES: Record<string, string> = {
   'Not specified': 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]',
 }
 
-/** Onset, duration, severity trend, and milestone timeline. */
-export function TrajectoryTimeline({ data, className }: { data: PassData; className?: string }) {
-  const trajectory = buildTrajectory(data)
+const TREND_OPTIONS: TrajectoryTrend[] = ['Improving', 'Stable', 'Worsening', 'Fluctuating']
+
+/** Interactive onset, duration, severity trend, and milestone timeline. */
+export function TrajectoryTimeline({
+  data,
+  className,
+  onTrendChange,
+}: {
+  data: PassData
+  className?: string
+  onTrendChange?: (trend: TrajectoryTrend) => void
+}) {
+  const trajectory = useMemo(() => buildTrajectory(data), [data])
+  const [trend, setTrend] = useState<TrajectoryTrend>(trajectory.trend)
+  const defaultStep = Math.max(
+    0,
+    trajectory.milestones.findIndex((item) => item.status === 'current'),
+  )
+  const [activeStep, setActiveStep] = useState(defaultStep)
+
+  useEffect(() => {
+    setTrend(trajectory.trend)
+  }, [trajectory.trend])
+
+  const pickTrend = (next: TrajectoryTrend) => {
+    setTrend(next)
+    onTrendChange?.(next)
+  }
+
+  const onStepKey = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setActiveStep(index)
+    }
+  }
+
+  const milestones = trajectory.milestones.map((item) =>
+    item.label === 'Current status'
+      ? {
+          ...item,
+          detail:
+            trend === 'Not specified'
+              ? `${item.detail}`
+              : `${trend} · impact ${trajectory.severity}/10`,
+        }
+      : item,
+  )
+
   return (
     <section className={cn('print-avoid-break overflow-hidden rounded-md border border-border bg-white', className)}>
-      <div className="border-b border-border bg-[#F8FAFC] px-4 py-2.5">
-        <h3 className="text-sm font-bold text-foreground">Symptom Trajectory</h3>
-        <p className={SECTION_LABEL}>Onset · Duration · Severity Trend · Milestones</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-[#F8FAFC] px-4 py-2.5">
+        <div>
+          <h3 className="text-sm font-bold text-foreground">Symptom Trajectory</h3>
+          <p className={SECTION_LABEL}>Onset · Duration · Severity Trend · Milestones</p>
+        </div>
+        <span className="no-print font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+          Select a trend or milestone
+        </span>
       </div>
       <dl className="grid grid-cols-2 divide-x divide-border border-b border-border sm:grid-cols-4">
         <div className="px-4 py-3">
@@ -200,15 +260,36 @@ export function TrajectoryTimeline({ data, className }: { data: PassData; classN
         </div>
         <div className="px-4 py-3">
           <dt className={SECTION_LABEL}>Severity Trend</dt>
-          <dd className="mt-1">
+          <dd className="mt-1 flex flex-col gap-1.5">
             <span
               className={cn(
-                'inline-flex items-center rounded border px-2 py-0.5 text-xs font-bold',
-                TREND_STYLES[trajectory.trend] ?? TREND_STYLES['Not specified'],
+                'inline-flex w-fit items-center rounded border px-2 py-0.5 text-xs font-bold transition-colors duration-200 ease-out',
+                TREND_STYLES[trend] ?? TREND_STYLES['Not specified'],
               )}
             >
-              {trajectory.trend}
+              {trend}
             </span>
+            <div className="no-print flex flex-wrap gap-1" role="group" aria-label="Select severity trend">
+              {TREND_OPTIONS.map((option) => {
+                const selected = trend === option
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => pickTrend(option)}
+                    aria-pressed={selected}
+                    className={cn(
+                      'rounded border px-1.5 py-0.5 text-[10px] font-bold transition-colors duration-150 ease-out',
+                      selected
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-white text-[#475569] hover:border-primary hover:text-primary',
+                    )}
+                  >
+                    {option}
+                  </button>
+                )
+              })}
+            </div>
           </dd>
         </div>
         <div className="px-4 py-3">
@@ -220,21 +301,47 @@ export function TrajectoryTimeline({ data, className }: { data: PassData; classN
         </div>
       </dl>
       <ol className="flex flex-col divide-y divide-border">
-        {trajectory.milestones.map((item) => (
-          <li key={item.label} className="flex items-start gap-3 px-4 py-2.5">
-            <span
-              className={cn(
-                'mt-1.5 size-2 shrink-0 rounded-full',
-                item.status === 'watch' ? 'bg-[#B91C1C]' : item.status === 'current' ? 'bg-primary' : 'bg-[#94A3B8]',
-              )}
-              aria-hidden="true"
-            />
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground">{item.label}</p>
-              <p className="text-xs font-medium leading-relaxed text-muted-foreground">{item.detail}</p>
-            </div>
-          </li>
-        ))}
+        {milestones.map((item, index) => {
+          const active = activeStep === index
+          return (
+            <li key={item.label}>
+              <div
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
+                onClick={() => setActiveStep(index)}
+                onKeyDown={(event) => onStepKey(event, index)}
+                className={cn(
+                  'flex cursor-pointer items-start gap-3 px-4 py-2.5 outline-none transition-colors duration-200 ease-out focus-visible:ring-1 focus-visible:ring-primary',
+                  active ? 'bg-[#F8FAFC]' : 'hover:bg-[#F8FAFC]',
+                )}
+              >
+                <span
+                  className={cn(
+                    'mt-1.5 size-2 shrink-0 rounded-full transition-colors duration-200 ease-out',
+                    item.status === 'watch'
+                      ? 'bg-[#B91C1C]'
+                      : item.status === 'current'
+                        ? 'bg-primary'
+                        : 'bg-[#94A3B8]',
+                  )}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-xs font-bold text-foreground">
+                    {item.label}
+                    {active && (
+                      <span className="rounded border border-[#CBD5E1] bg-white px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                        Current step {index + 1}/{milestones.length}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-xs font-medium leading-relaxed text-muted-foreground">{item.detail}</p>
+                </div>
+              </div>
+            </li>
+          )
+        })}
       </ol>
     </section>
   )
@@ -250,7 +357,7 @@ export function FollowUpChecklist({
   storageKey?: string
   className?: string
 }) {
-  const tasks = buildFollowUpChecklist(data)
+  const tasks = useMemo(() => buildFollowUpChecklist(data), [data])
   const key = storageKey ? `peditalk:followup:${storageKey}` : null
   const [checked, setChecked] = useState<Record<string, boolean>>({})
 
@@ -264,22 +371,31 @@ export function FollowUpChecklist({
     }
   }, [key])
 
+  const persist = (next: Record<string, boolean>) => {
+    if (!key) return
+    try {
+      window.localStorage.setItem(key, JSON.stringify(next))
+    } catch {
+      /* ignore */
+    }
+  }
+
   const toggle = (id: string) => {
     setChecked((prev) => {
       const next = { ...prev, [id]: !prev[id] }
-      if (key) {
-        try {
-          window.localStorage.setItem(key, JSON.stringify(next))
-        } catch {
-          /* ignore */
-        }
-      }
+      persist(next)
       return next
     })
   }
 
+  const reset = () => {
+    setChecked({})
+    persist({})
+  }
+
   const groups = Array.from(new Set(tasks.map((task) => task.group)))
   const doneCount = tasks.filter((task) => checked[task.id]).length
+  const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0
 
   return (
     <section className={cn('print-avoid-break overflow-hidden rounded-md border border-border bg-white', className)}>
@@ -288,22 +404,36 @@ export function FollowUpChecklist({
           <h3 className="text-sm font-bold text-foreground">Follow-Up &amp; Care Checklist</h3>
           <p className={SECTION_LABEL}>For parents, caregivers, and clinic staff</p>
         </div>
-        <span className="rounded border border-border bg-white px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-muted-foreground">
-          {doneCount}/{tasks.length} done
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded border border-border bg-white px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-muted-foreground">
+            {doneCount}/{tasks.length} done
+          </span>
+          {doneCount > 0 && (
+            <button
+              type="button"
+              onClick={reset}
+              className="no-print rounded border border-border bg-white px-2 py-0.5 text-[10px] font-bold text-muted-foreground transition-colors duration-150 ease-out hover:border-primary hover:text-primary"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="h-1 w-full bg-[#E2E8F0]" aria-hidden="true">
+        <div className="h-full bg-primary transition-all duration-200 ease-out" style={{ width: `${pct}%` }} />
       </div>
       <div className="flex flex-col divide-y divide-border">
         {groups.map((group) => (
           <div key={group} className="px-4 py-3">
             <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-primary">{group}</p>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-1">
               {tasks
                 .filter((task) => task.group === group)
                 .map((task) => {
                   const isChecked = Boolean(checked[task.id])
                   return (
                     <li key={task.id}>
-                      <label className="flex cursor-pointer items-start gap-2.5">
+                      <label className="flex cursor-pointer items-start gap-2.5 rounded px-1 py-1 transition-colors duration-200 ease-out hover:bg-[#F8FAFC]">
                         <input
                           type="checkbox"
                           checked={isChecked}
@@ -313,7 +443,7 @@ export function FollowUpChecklist({
                         <span className="min-w-0">
                           <span
                             className={cn(
-                              'block text-xs font-semibold leading-relaxed',
+                              'block text-xs font-semibold leading-relaxed transition-colors duration-200 ease-out',
                               isChecked ? 'text-muted-foreground line-through' : 'text-foreground',
                             )}
                           >
@@ -334,5 +464,3 @@ export function FollowUpChecklist({
     </section>
   )
 }
-
-export { evaluateTriage }

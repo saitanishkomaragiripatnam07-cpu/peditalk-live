@@ -20,15 +20,15 @@ export function Hero() {
 
   return (
     <section className="border-b border-border bg-white">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14 lg:py-14">
-        <div className="flex flex-col items-start gap-5">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-12 lg:py-6">
+        <div className="flex flex-col items-start gap-4">
+          <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">
+            {b(lang, 'Visit prep, made clear.', 'La visita, con claridad.')}
+          </h1>
           <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
             {b(lang, 'Structured pediatric intake', 'Registro pediátrico estructurado')}
           </span>
-          <h1 className="text-balance text-4xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl">
-            {b(lang, 'Visit prep, made clear.', 'La visita, con claridad.')}
-          </h1>
           <p className="max-w-lg text-pretty text-base leading-relaxed text-[#475569]">
             {b(
               lang,
@@ -73,7 +73,7 @@ export function Hero() {
         </div>
 
         <div id="tour-pass" className="flex w-full justify-center">
-          <PassCard data={sample} />
+          <PassCard data={sample} compact />
         </div>
       </div>
     </section>

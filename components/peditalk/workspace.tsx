@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
 import { ArrowUp, Camera, Languages } from 'lucide-react'
 import { useFamilyProfiles } from '@/lib/family-profiles'
 import { UI } from '@/lib/spanish'
 import { UrgentCareCard } from './urgent-care-card'
-import { NavigationProvider, TRANSITION_MS, useAppNav } from './navigation-context'
+import { NavigationProvider, useAppNav } from './navigation-context'
 import { SiteHeader } from './site-header'
 import { Hero } from './hero'
 import { AccountButton } from './account-button'
@@ -23,7 +22,6 @@ import { ScrollProgress } from './scroll-progress'
 import { SiteFooter } from './site-footer'
 import { VitalsCard } from './vitals-card'
 import { TourOverlay } from './tour-overlay'
-import { GuideBuddy } from './guide-buddy'
 import { useV3Settings } from '@/lib/v3-settings'
 import { useLang, b } from '@/lib/i18n'
 import { completeOAuthCallback } from '@/lib/session'
@@ -267,7 +265,16 @@ function PassView() {
     <section className="min-h-[72vh] px-4 pb-16 pt-4 sm:px-5 lg:pt-8">
       <div className="mb-4 hidden border-b border-[#0F172A] pb-2 print:block">
         <p className="text-sm font-extrabold text-[#0F172A]">PediTalk Clinical Handoff / Intake Summary</p>
-        <p className="font-mono text-[10px] text-[#475569]">Printed {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+        <p className="font-mono text-[10px] text-[#475569]">
+          Printed{' '}
+          {new Date().toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })}
+        </p>
       </div>
       <SectionHeading
         title={
@@ -386,8 +393,6 @@ function WalletView() {
 
 function WorkspaceInner() {
   const { view } = useAppNav()
-  const reduce = useReducedMotion()
-  const [fading, setFading] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
 
   // Finish a real Supabase Google OAuth redirect when the URL carries tokens.
@@ -406,17 +411,6 @@ function WorkspaceInner() {
     }
   }, [])
 
-  // Crisp 150ms crossfade on view changes; instant for prefers-reduced-motion.
-  useEffect(() => {
-    if (reduce) {
-      setFading(false)
-      return
-    }
-    setFading(true)
-    const id = window.setTimeout(() => setFading(false), Math.min(80, TRANSITION_MS))
-    return () => window.clearTimeout(id)
-  }, [view, reduce])
-
   return (
     <div id="top" className="min-h-screen pb-20 lg:pb-0">
       <ScrollProgress />
@@ -429,10 +423,7 @@ function WorkspaceInner() {
           </button>
         </div>
       )}
-      <motion.main
-        animate={{ opacity: fading ? 0.45 : 1 }}
-        transition={{ duration: reduce ? 0 : TRANSITION_MS / 1000, ease: 'easeOut' }}
-      >
+      <main>
         {/* Views stay mounted so drafts, pinned questions, and imports persist across tabs.
             Inactive views are taken out of flow (absolute) so they can fade/slide without hidden. */}
         <div className="relative">
@@ -454,8 +445,8 @@ function WorkspaceInner() {
                 data-active={active ? 'true' : 'false'}
                 className={
                   active
-                    ? 'relative z-10 opacity-100 translate-y-0 '
-                    : 'pointer-events-none absolute inset-x-0 top-0 z-0 opacity-0 translate-y-2 '
+                    ? 'relative z-10 translate-y-0 opacity-100 transition-all duration-200 ease-out'
+                    : 'pointer-events-none absolute inset-x-0 top-0 z-0 translate-y-1 opacity-0 transition-all duration-200 ease-out'
                 }
               >
                 {node}
@@ -463,10 +454,9 @@ function WorkspaceInner() {
             )
           })}
         </div>
-      </motion.main>
+      </main>
       <SiteFooter />
       <TourOverlay />
-      <GuideBuddy />
     </div>
   )
 }

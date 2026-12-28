@@ -74,6 +74,23 @@
   html {
     scroll-behavior: smooth;
   }
+
+  /* Crisp 150–250ms clinical transitions (no bounce). */
+  button,
+  a,
+  input[type='checkbox'],
+  input[type='radio'] {
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      color 180ms ease-out,
+      opacity 180ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.985);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -168,6 +185,44 @@
     border-color: #cbd5e1 !important;
   }
 
+  /* Force pure white paper surfaces and crisp slate text. Small status badges (span) keep their accents. */
+  .print-sheet,
+  .print-sheet section,
+  .print-sheet article,
+  .print-sheet header,
+  .print-sheet footer,
+  .print-sheet div,
+  .print-sheet dl,
+  .print-sheet ul,
+  .print-sheet ol,
+  .print-sheet li,
+  .handoff-print-root section,
+  .handoff-print-root article,
+  .handoff-print-root header,
+  .handoff-print-root footer,
+  .handoff-print-root div,
+  .handoff-print-root dl,
+  .handoff-print-root li,
+  .clinic-kit-root section,
+  .clinic-kit-root article,
+  .clinic-kit-root div {
+    background-color: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .print-sheet,
+  .handoff-print-root,
+  .clinic-kit-root {
+    color: #0f172a !important;
+  }
+
+  .print-sheet section,
+  .print-sheet article,
+  .handoff-print-root section,
+  .handoff-print-root article {
+    border-width: 1px !important;
+  }
+
   .handoff-print-root,
   .clinic-kit-root {
     background: #ffffff !important;
@@ -183,10 +238,10 @@
     gap: 0.5rem !important;
   }
 
-  .handoff-print-root section,
-  .handoff-print-root header,
-  .handoff-print-root footer {
-    box-shadow: none !important;
+  .print-keep-bg,
+  .print-keep-bg * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   .clinic-kit-card {
