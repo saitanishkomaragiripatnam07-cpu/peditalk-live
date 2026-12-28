@@ -85,28 +85,27 @@ export function UrgentCareCard({
   return (
     <div
       className={cn(
-        'flex w-full flex-col gap-3.5 rounded-2xl border border-[#E5DCCB] bg-[#FAF8F5] p-4 text-left text-[#111827] shadow-sm',
+        'flex w-full flex-col gap-3.5 rounded-md border border-border bg-[#F8FAFC] p-4 text-left text-foreground',
         className,
       )}
     >
       <div className="flex items-start gap-2.5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-600/10 text-red-700">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]">
           <PhoneCall className="size-4" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-sm font-extrabold tracking-tight">Need care now?</p>
-          <p className="text-[11.5px] font-medium leading-snug text-[#111827]/70">
+          <p className="text-sm font-bold tracking-tight text-foreground">Need care now?</p>
+          <p className="text-[11.5px] font-medium leading-snug text-muted-foreground">
             Find a pediatric urgent care clinic nearby, or get ready before you call the nurse line.
           </p>
         </div>
       </div>
 
-      {/* ZIP + geolocation */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2">
           <label className="relative flex min-w-[150px] flex-1 items-center">
             <span className="sr-only">ZIP code</span>
-            <MapPin className="pointer-events-none absolute left-3.5 size-4 text-[#059669]" aria-hidden="true" />
+            <MapPin className="pointer-events-none absolute left-3 size-4 text-primary" aria-hidden="true" />
             <input
               type="text"
               inputMode="numeric"
@@ -118,16 +117,16 @@ export function UrgentCareCard({
               }}
               placeholder="ZIP code"
               maxLength={5}
-              className="h-11 w-full rounded-full border-2 border-[#E5DCCB] bg-white pl-10 pr-4 text-sm font-semibold outline-none transition-colors placeholder:text-[#111827]/45 focus:border-[#059669]"
+              className="h-10 w-full rounded-md border border-border bg-white pl-9 pr-3 text-sm font-semibold outline-none placeholder:text-muted-foreground focus:border-primary"
             />
           </label>
           <button
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            className="flex h-11 items-center justify-center gap-1.5 rounded-full border-2 border-[#E5DCCB] bg-white px-4 text-xs font-bold text-[#111827] transition-colors hover:border-[#059669] disabled:opacity-60"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-md border border-border bg-white px-3.5 text-xs font-bold text-foreground hover:border-primary disabled:opacity-60"
           >
-            <LocateFixed className="size-3.5 text-[#059669]" aria-hidden="true" />
+            <LocateFixed className="size-3.5 text-primary" aria-hidden="true" />
             {locating ? 'Locating…' : coords ? 'Location set' : 'Use my location'}
           </button>
         </div>
@@ -136,8 +135,8 @@ export function UrgentCareCard({
           type="button"
           onClick={findCare}
           className={cn(
-            'flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-extrabold text-white shadow-md transition-opacity',
-            locationReady ? 'bg-[#059669] hover:opacity-95' : 'bg-[#059669]/60',
+            'flex h-11 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-bold text-white',
+            locationReady ? 'bg-primary hover:bg-[#115E59]' : 'bg-primary/60',
           )}
         >
           <Navigation className="size-4 shrink-0" aria-hidden="true" />
@@ -145,28 +144,25 @@ export function UrgentCareCard({
         </button>
 
         {coords && (
-          <p className="flex items-center gap-1 text-[10.5px] font-semibold text-[#059669]">
+          <p className="flex items-center gap-1 text-[10.5px] font-semibold text-primary">
             <Check className="size-3.5" aria-hidden="true" />
             Using your current location.
           </p>
         )}
         {error && (
-          <p role="alert" className="text-[11px] font-bold text-red-700">
+          <p role="alert" className="text-[11px] font-bold text-[#B91C1C]">
             {error}
           </p>
         )}
-        <p className="text-[10px] leading-snug text-[#111827]/55">
+        <p className="text-[10px] leading-snug text-muted-foreground">
           Opens Google Maps in a new tab. Call 911 now for trouble breathing, blue lips, a seizure, or a child who is hard to wake.
         </p>
       </div>
 
-      {/* Nurse line checklist */}
-      <div className="flex flex-col gap-2 border-t border-[#E5DCCB] pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-extrabold uppercase tracking-widest text-[#111827]/75">
-            Before You Call the Nurse Line
-          </p>
-          <span className="rounded-full bg-[#059669]/12 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#059669]">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-foreground">Before You Call the Nurse Line</p>
+          <span className="rounded border border-border bg-white px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-primary">
             {doneCount}/{NURSE_CHECKLIST_ITEMS.length} ready
           </span>
         </div>
@@ -178,8 +174,8 @@ export function UrgentCareCard({
               <li
                 key={item.id}
                 className={cn(
-                  'flex flex-col gap-1.5 rounded-xl border-2 px-3 py-2 transition-colors',
-                  isChecked ? 'border-[#059669]/45 bg-[#059669]/[0.07]' : 'border-[#E5DCCB] bg-white',
+                  'flex flex-col gap-1.5 rounded-md border px-3 py-2',
+                  isChecked ? 'border-primary/50 bg-[#F0FDFA]' : 'border-border bg-white',
                 )}
               >
                 <label className="flex cursor-pointer items-start gap-2.5">
@@ -187,14 +183,14 @@ export function UrgentCareCard({
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => toggle(item.id)}
-                    className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#059669]"
+                    className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[#0F766E]"
                   />
                   <span className="flex flex-col gap-0.5">
-                    <span className="flex items-center gap-1.5 text-xs font-extrabold">
-                      <Icon className="size-3.5 shrink-0 text-[#059669]" aria-hidden="true" />
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                      <Icon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                       {item.label}
                     </span>
-                    <span className="text-[10.5px] font-medium leading-snug text-[#111827]/60">{item.hint}</span>
+                    <span className="text-[10.5px] font-medium leading-snug text-muted-foreground">{item.hint}</span>
                   </span>
                 </label>
                 {item.id === 'temp' && (
@@ -204,7 +200,7 @@ export function UrgentCareCard({
                     onChange={(e) => setTemp(e.target.value.slice(0, 24))}
                     placeholder="Current temp, e.g., 101.2°F at 3 PM"
                     aria-label="Current temperature"
-                    className="h-9 rounded-lg border border-[#E5DCCB] bg-[#FAF8F5] px-3 text-xs font-medium outline-none focus:border-[#059669]"
+                    className="h-9 rounded-md border border-border bg-[#F8FAFC] px-3 text-xs font-medium outline-none focus:border-primary"
                   />
                 )}
                 {item.id === 'meds' && (
@@ -214,7 +210,7 @@ export function UrgentCareCard({
                     onChange={(e) => setMedsNote(e.target.value.slice(0, 120))}
                     placeholder="Last OTC dose and time, e.g., Ibuprofen 100 mg at 2 PM"
                     aria-label="Last OTC dose and time"
-                    className="h-9 rounded-lg border border-[#E5DCCB] bg-[#FAF8F5] px-3 text-xs font-medium outline-none focus:border-[#059669]"
+                    className="h-9 rounded-md border border-border bg-[#F8FAFC] px-3 text-xs font-medium outline-none focus:border-primary"
                   />
                 )}
               </li>

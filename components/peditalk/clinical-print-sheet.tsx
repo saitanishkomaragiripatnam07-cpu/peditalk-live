@@ -4,7 +4,9 @@ import { QRCodeSVG } from 'qrcode.react'
 import { LogoMark } from './logo'
 import { getAllConcerns, hasHighRiskFlag, type PassData } from '@/lib/pass-types'
 import { buildShareUrl, getUrgencyMeta, useOrigin } from '@/lib/share-link'
-import { buildSbar, getDosingReferences } from '@/lib/clinical'
+import { buildSbar, buildSoap, buildTrajectory, buildFollowUpChecklist, getDosingReferences } from '@/lib/clinical'
+
+const LABEL = 'font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#475569]'
 
 export function ClinicalPrintSheet({ data }: { data: PassData }) {
   const origin = useOrigin()
@@ -15,319 +17,321 @@ export function ClinicalPrintSheet({ data }: { data: PassData }) {
   const generated = [data.date, data.time].filter(Boolean).join(' · ')
   const patientName = data.patientName || 'Patient'
   const sbar = buildSbar(data)
+  const soap = buildSoap(data)
+  const trajectory = buildTrajectory(data)
+  const followUp = buildFollowUpChecklist(data)
   const dosingRef = getDosingReferences(data.weight).references[0]
+  const followUpGroups = Array.from(new Set(followUp.map((item) => item.group)))
 
   return (
     <article
-      aria-label="Printable Pediatric Checkup Pass"
-      className="mx-auto w-full max-w-[7.6in] bg-white font-sans text-[#111827]"
+      aria-label="Printable Pediatric Clinical Intake Summary"
+      className="print-sheet print-sheet-root mx-auto w-full max-w-[7.6in] bg-white font-sans text-[#0F172A]"
     >
-      {/* Clinic Letterhead Header */}
-      <header className="flex items-start justify-between gap-4 border-b-2 border-[#111827] pb-3">
+      {/* Clinical Header */}
+      <header className="flex items-start justify-between gap-4 border-b-2 border-[#0F172A] pb-3">
         <div className="flex items-center gap-3">
           <LogoMark className="size-10 shrink-0" />
           <div>
-            <p className="text-xl font-extrabold leading-none tracking-tight text-[#111827]">
-              Pedi<span className="text-[#059669]">Talk</span>
+            <p className="text-lg font-extrabold leading-none tracking-tight text-[#0F172A]">
+              PediTalk <span className="text-[#0F766E]">Clinical Handoff / Intake Summary</span>
             </p>
-            <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#5B6170]">
-              Pediatric Pre-Visit Clinical Intake Pass
+            <p className="mt-1 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#475569]">
+              Patient-reported pediatric intake · not a legal medical record
             </p>
           </div>
         </div>
-        <div className="text-right font-mono text-[10px] leading-relaxed text-[#374151]">
-          <p className="text-xs font-extrabold tracking-wide text-[#111827]">{data.passId}</p>
-          <p>{generated}</p>
-          <p className="uppercase tracking-[0.14em] text-[#6B7280]">Patient-Reported Summary</p>
+        <div className="text-right font-mono text-[10px] leading-relaxed text-[#0F172A]">
+          <p className="text-xs font-extrabold tracking-wide">{data.passId}</p>
+          <p className="tabular-nums">{generated || '—'}</p>
+          <p className="text-[9px] uppercase tracking-[0.12em] text-[#475569]">Handoff Code · {data.passId}</p>
         </div>
       </header>
 
-      {/* UNMISTAKABLE COLOR-CODED URGENCY BANNER */}
+      {/* Triage banner */}
       <section
-        className="print-avoid-break mt-3.5 flex items-center justify-between gap-4 rounded-xl border-2 px-4 py-3"
+        className="print-avoid-break mt-3 flex items-center justify-between gap-4 rounded border border-l-4 px-3.5 py-2.5"
         style={{
-          backgroundColor: urgency.softHex,
+          backgroundColor: urgency.level === 'High' ? '#FEF2F2' : urgency.level === 'Moderate' ? '#FFFBEB' : '#F0FDFA',
           borderColor: urgency.borderHex,
-          borderLeftWidth: '8px',
+          borderLeftColor: urgency.borderHex,
         }}
       >
         <div className="flex flex-col gap-0.5">
-          <p
-            className="font-mono text-[9.5px] font-bold uppercase tracking-[0.2em]"
-            style={{ color: urgency.accentHex }}
-          >
-            Triage / Situation Urgency
-          </p>
-          <div className="flex items-center gap-2.5">
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#475569]">Triage Status</p>
+          <div className="flex items-center gap-2">
             <span
-              className="inline-block rounded-md px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider"
-              style={{
-                backgroundColor: urgency.accentHex,
-                color: urgency.level === 'Moderate' ? '#111827' : '#FFFFFF',
-              }}
+              className="inline-block rounded px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white"
+              style={{ backgroundColor: urgency.accentHex }}
             >
-              {urgency.level}
+              {urgency.level === 'High' ? (flagged ? 'ER Triage · High' : 'High Urgency') : urgency.level === 'Moderate' ? 'Urgent · Moderate' : 'Routine'}
             </span>
-            <p className="text-xl font-extrabold leading-none tracking-tight text-[#111827]">
-              Impact Score: {urgency.score} / 10
-            </p>
+            <p className="text-sm font-extrabold leading-none tabular-nums text-[#0F172A]">Impact {urgency.score}/10</p>
           </div>
         </div>
-        <p className="max-w-[2.9in] text-right text-[11px] font-semibold leading-snug text-[#1F2937]">
-          {urgency.hint}
-        </p>
+        <p className="max-w-[3in] text-right text-[10px] font-semibold leading-snug text-[#0F172A]">{urgency.hint}</p>
       </section>
 
-      {/* Patient Demographics Strip */}
-      <section className="print-avoid-break mt-3 grid grid-cols-4 gap-2 rounded-xl border border-[#D1D5DB] bg-[#FAF8F5] px-4 py-2.5">
+      {flagged && (
+        <section className="print-avoid-break mt-2.5 border border-[#B91C1C] bg-[#FEF2F2] px-3.5 py-2 text-[11px] font-bold text-[#7F1D1D]">
+          ER TRIAGE WARNING: A high-risk safety flag is present. If there is trouble breathing, blue lips, a seizure, fainting, or the
+          child is hard to wake, call 911 or go to the emergency department now. Do not wait for an appointment.
+        </section>
+      )}
+
+      {/* Demographics */}
+      <section className="print-avoid-break mt-3 grid grid-cols-4 gap-2 border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5">
         <div>
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#6B7280]">Patient Name</p>
-          <p className="mt-0.5 text-sm font-extrabold text-[#111827]">{patientName}</p>
+          <p className={LABEL}>Patient Name</p>
+          <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{patientName}</p>
         </div>
         <div>
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#6B7280]">Age</p>
-          <p className="mt-0.5 text-sm font-bold text-[#111827]">{data.age || 'Not listed'}</p>
+          <p className={LABEL}>Age</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#0F172A]">{data.age || 'Not listed'}</p>
         </div>
         <div>
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#6B7280]">Weight (Dosing)</p>
-          <p className="mt-0.5 text-sm font-bold text-[#111827]">{data.weight || 'Not listed'}</p>
+          <p className={LABEL}>Weight (Dosing)</p>
+          <p className="mt-0.5 text-sm font-semibold tabular-nums text-[#0F172A]">{data.weight || 'Not listed'}</p>
         </div>
         <div>
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#6B7280]">Submitted By</p>
-          <p className="mt-0.5 text-sm font-bold text-[#111827]">{data.relationship || 'Self / Teen'}</p>
+          <p className={LABEL}>Submitted By</p>
+          <p className="mt-0.5 text-sm font-semibold text-[#0F172A]">{data.relationship || 'Self / Teen'}</p>
         </div>
       </section>
 
-      {/* Safety Alert Row: Allergies, Temp, Meds */}
-      <section className="print-avoid-break mt-3 grid grid-cols-3 gap-2">
+      {/* Safety row */}
+      <section className="print-avoid-break mt-2.5 grid grid-cols-3 gap-2">
         <div
-          className="rounded-xl border px-3 py-2"
+          className="rounded border px-3 py-2"
           style={{
-            borderColor: data.allergies ? '#DC2626' : '#E5E7EB',
+            borderColor: data.allergies ? '#B91C1C' : '#CBD5E1',
             backgroundColor: data.allergies ? '#FEF2F2' : '#FFFFFF',
           }}
         >
-          <p
-            className="font-mono text-[9px] font-bold uppercase tracking-[0.16em]"
-            style={{ color: data.allergies ? '#B91C1C' : '#6B7280' }}
-          >
-            Known Allergies
-          </p>
-          <p className="mt-0.5 text-xs font-extrabold text-[#111827]">
-            {data.allergies || 'None reported'}
-          </p>
+          <p className={LABEL} style={{ color: data.allergies ? '#991B1B' : '#475569' }}>Known Allergies</p>
+          <p className="mt-0.5 text-xs font-bold text-[#0F172A]">{data.allergies || 'None reported'}</p>
         </div>
-        <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-            Latest Temperature
-          </p>
-          <p className="mt-0.5 text-xs font-bold text-[#111827]">
-            {data.temperature || 'Not measured'}
-          </p>
+        <div className="rounded border border-[#CBD5E1] bg-white px-3 py-2">
+          <p className={LABEL}>Latest Temperature</p>
+          <p className="mt-0.5 text-xs font-semibold tabular-nums text-[#0F172A]">{data.temperature || 'Not measured'}</p>
         </div>
-        <div className="rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
-          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-[#6B7280]">
-            Meds / Home Care Tried
-          </p>
-          <p className="mt-0.5 text-xs font-bold text-[#111827]">
-            {data.medsTried || 'None reported'}
-          </p>
+        <div className="rounded border border-[#CBD5E1] bg-white px-3 py-2">
+          <p className={LABEL}>Meds / Home Care Tried</p>
+          <p className="mt-0.5 text-xs font-semibold text-[#0F172A]">{data.medsTried || 'None reported'}</p>
         </div>
       </section>
 
-      {/* Presenting Concerns + Narrative */}
-      <section className="print-avoid-break mt-3 rounded-xl border border-[#D1D5DB] bg-white p-3.5">
-        <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#059669]">
+      {/* Presenting concerns + HPI */}
+      <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white p-3">
+        <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
           Presenting Concerns ({allSymptoms.length})
         </p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <div className="mt-1.5 flex flex-wrap gap-1">
           {allSymptoms.map((symptom) => (
             <span
               key={symptom}
-              className="rounded-md border border-[#059669]/40 bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#065F46]"
+              className="rounded border border-[#99F6E4] bg-[#F0FDFA] px-2 py-0.5 text-[11px] font-semibold text-[#115E59]"
             >
               {symptom}
             </span>
           ))}
         </div>
-        <p className="mt-3 font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#6B7280]">
+        <p className="mt-2.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#475569]">
           History of Present Illness / In Patient&apos;s Own Words
         </p>
-        <p className="mt-1 text-[13px] font-medium leading-relaxed text-[#111827]">
+        <p className="mt-1 text-[12px] font-medium leading-relaxed text-[#0F172A]">
           {data.description || 'No additional narrative provided.'}
         </p>
+        <dl className="mt-2.5 grid grid-cols-2 gap-2 border-t border-[#E2E8F0] pt-2 text-xs">
+          <div>
+            <dt className={LABEL}>Triggers / Worsens</dt>
+            <dd className="mt-0.5 font-semibold text-[#0F172A]">{data.triggers || 'None noted'}</dd>
+          </div>
+          <div>
+            <dt className={LABEL}>Helps / Relieves</dt>
+            <dd className="mt-0.5 font-semibold text-[#0F172A]">{data.relievers || 'None noted'}</dd>
+          </div>
+        </dl>
       </section>
 
-      {/* Timeline / Course / Triggers / Relievers */}
-      <section className="print-avoid-break mt-3 grid grid-cols-2 gap-2.5">
-        <div className="rounded-xl border border-[#D1D5DB] bg-white p-3">
-          <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#6B7280]">
-            Timeline &amp; Symptom Course
-          </p>
-          <dl className="mt-1.5 grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <dt className="text-[10px] font-semibold text-[#6B7280]">Duration</dt>
-              <dd className="font-bold text-[#111827]">{data.duration}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold text-[#6B7280]">Pattern / Trend</dt>
-              <dd className="font-bold text-[#111827]">{data.course || 'Not specified'}</dd>
-            </div>
-          </dl>
-        </div>
-        <div className="rounded-xl border border-[#D1D5DB] bg-white p-3">
-          <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#6B7280]">
-            Modifying Factors
-          </p>
-          <dl className="mt-1.5 grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <dt className="text-[10px] font-semibold text-[#6B7280]">Triggers / Worsens</dt>
-              <dd className="font-semibold text-[#111827]">{data.triggers || 'None noted'}</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] font-semibold text-[#6B7280]">Helps / Relieves</dt>
-              <dd className="font-semibold text-[#111827]">{data.relievers || 'None noted'}</dd>
-            </div>
-          </dl>
-        </div>
+      {/* Trajectory */}
+      <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white p-3">
+        <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+          Symptom Trajectory
+        </p>
+        <dl className="mt-1.5 grid grid-cols-4 gap-2 text-xs">
+          <div>
+            <dt className={LABEL}>Onset</dt>
+            <dd className="mt-0.5 font-bold tabular-nums text-[#0F172A]">{trajectory.onset}</dd>
+          </div>
+          <div>
+            <dt className={LABEL}>Duration</dt>
+            <dd className="mt-0.5 font-bold tabular-nums text-[#0F172A]">{trajectory.duration}</dd>
+          </div>
+          <div>
+            <dt className={LABEL}>Trend</dt>
+            <dd className="mt-0.5 font-bold text-[#0F172A]">{trajectory.trend}</dd>
+          </div>
+          <div>
+            <dt className={LABEL}>Impact</dt>
+            <dd className="mt-0.5 font-bold tabular-nums text-[#0F172A]">
+              {trajectory.severity}/10 ({trajectory.urgencyLevel})
+            </dd>
+          </div>
+        </dl>
+        <ul className="mt-2 flex flex-col gap-1 border-t border-[#E2E8F0] pt-1.5 text-[11px]">
+          {trajectory.milestones.map((item) => (
+            <li key={item.label} className="text-[#0F172A]">
+              <span className="font-bold">{item.label}:</span> {item.detail}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* Associated Safety / Red-Flag Screening */}
+      {/* Safety screening */}
       <section
-        className="print-avoid-break mt-3 rounded-xl border p-3"
+        className="print-avoid-break mt-2.5 rounded border p-3"
         style={{
-          borderColor: flagged ? '#DC2626' : '#D1D5DB',
-          backgroundColor: flagged ? '#FEF2F2' : '#FAF8F5',
+          borderColor: flagged ? '#B91C1C' : '#CBD5E1',
+          backgroundColor: flagged ? '#FEF2F2' : '#F8FAFC',
         }}
       >
         <div className="flex items-center justify-between gap-2">
-          <p
-            className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em]"
-            style={{ color: flagged ? '#B91C1C' : '#374151' }}
-          >
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F172A]">
             Associated Symptoms &amp; Safety Screening
           </p>
           {flagged && (
-            <span className="rounded bg-[#DC2626] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-white">
-              Attention Flagged
+            <span className="rounded bg-[#B91C1C] px-2 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider text-white">
+              ER Triage Flagged
             </span>
           )}
         </div>
         {data.redFlags?.length ? (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <div className="mt-1.5 flex flex-wrap gap-1">
             {data.redFlags.map((flag) => (
-              <span
-                key={flag}
-                className="rounded-md border border-[#111827]/20 bg-white px-2 py-0.5 text-[11px] font-bold text-[#111827]"
-              >
+              <span key={flag} className="rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#0F172A]">
                 ✓ {flag}
               </span>
             ))}
           </div>
         ) : (
-          <p className="mt-1 text-xs font-medium text-[#4B5563]">
+          <p className="mt-1 text-[11px] font-medium text-[#475569]">
             None of the listed associated symptoms or safety flags were checked.
           </p>
         )}
       </section>
 
-      {/* Priority Question & Visit Goal */}
-      <section
-        className="print-avoid-break mt-3 rounded-xl border-2 px-4 py-3"
-        style={{ borderColor: '#F97316', backgroundColor: '#FFF7ED' }}
-      >
+      {/* Priority question */}
+      <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white px-3.5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#C2410C]">
-            Priority Question for the Doctor
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+            Priority Question for the Clinician
           </p>
           {data.visitGoal && (
-            <span className="rounded-full border border-[#F97316]/50 bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#9A3412]">
+            <span className="rounded border border-[#CBD5E1] bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-semibold text-[#0F172A]">
               Goal: {data.visitGoal}
             </span>
           )}
         </div>
-        <p className="mt-1 text-[15px] font-extrabold leading-snug text-[#111827]">
-          “{data.question}”
-        </p>
+        <p className="mt-1 text-[13px] font-bold leading-snug text-[#0F172A]">“{data.question}”</p>
         {data.extraQuestion && (
-          <p className="mt-1.5 border-t border-[#FDBA74] pt-1.5 text-xs font-semibold text-[#374151]">
+          <p className="mt-1 border-t border-[#E2E8F0] pt-1 text-[11px] font-medium text-[#0F172A]">
             Additional question: “{data.extraQuestion}”
           </p>
         )}
       </section>
 
-      {/* Doctor-Ready SBAR Script */}
-      <section className="print-avoid-break mt-3 rounded-xl border border-[#059669]/35 bg-[#ECFDF5]/60 p-3.5">
-        <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#047857]">
-          Doctor-Ready 30-Second SBAR Script
-        </p>
-        <div className="mt-1.5 flex flex-col gap-1.5 text-[11.5px] leading-snug text-[#111827]">
-          <p><strong className="font-mono text-[10px] text-[#047857]">S:</strong> {sbar.situation}</p>
-          <p><strong className="font-mono text-[10px] text-[#047857]">B:</strong> {sbar.background}</p>
-          <p><strong className="font-mono text-[10px] text-[#047857]">A:</strong> {sbar.assessment}</p>
-          <p><strong className="font-mono text-[10px] text-[#047857]">R:</strong> {sbar.request}</p>
-        </div>
-        {(dosingRef || data.vitals || (data.pinnedQuestions && data.pinnedQuestions.length > 0)) && (
-          <div className="mt-2 flex flex-col gap-1 border-t border-[#059669]/20 pt-1.5 text-[10.5px] leading-snug text-[#374151]">
-            {dosingRef && (
-              <p>
-                <strong>Weight-based OTC reference ({data.weight}):</strong> {dosingRef.drug} {dosingRef.doseRange}, {dosingRef.frequency}; {dosingRef.maxDaily}. Confirm with clinician/pharmacist.
-              </p>
-            )}
-            {data.vitals && (
-              <p>
-                <strong>Vitals:</strong> {data.vitals}
-              </p>
-            )}
-            {data.pinnedQuestions && data.pinnedQuestions.length > 0 && (
-              <p>
-                <strong>Pinned questions:</strong> {data.pinnedQuestions.join(' · ')}
-              </p>
-            )}
+      {/* SBAR + SOAP */}
+      <div className="print-avoid-break mt-2.5 grid grid-cols-2 gap-2.5">
+        <section className="rounded border border-[#CBD5E1] bg-white p-3">
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">SBAR Note</p>
+          <div className="mt-1.5 flex flex-col gap-1 text-[10.5px] leading-snug text-[#0F172A]">
+            <p><strong className="text-[#0F766E]">S:</strong> {sbar.situation}</p>
+            <p><strong className="text-[#0F766E]">B:</strong> {sbar.background}</p>
+            <p><strong className="text-[#0F766E]">A:</strong> {sbar.assessment}</p>
+            <p><strong className="text-[#0F766E]">R:</strong> {sbar.request}</p>
           </div>
-        )}
+        </section>
+        <section className="rounded border border-[#CBD5E1] bg-white p-3">
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">SOAP Note</p>
+          <div className="mt-1.5 flex flex-col gap-1 text-[10.5px] leading-snug text-[#0F172A]">
+            <p><strong className="text-[#0F766E]">S:</strong> {soap.subjective}</p>
+            <p><strong className="text-[#0F766E]">O:</strong> {soap.objective}</p>
+            <p><strong className="text-[#0F766E]">A:</strong> {soap.assessment}</p>
+            <p><strong className="text-[#0F766E]">P:</strong> {soap.plan}</p>
+          </div>
+        </section>
+      </div>
+
+      {/* Follow-up checklist */}
+      <section className="print-avoid-break mt-2.5 rounded border border-[#CBD5E1] bg-white p-3">
+        <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#0F766E]">
+          Follow-Up &amp; Care Checklist
+        </p>
+        <div className="mt-1.5 grid grid-cols-2 gap-2.5">
+          {followUpGroups.map((group) => (
+            <div key={group}>
+              <p className="text-[10px] font-bold text-[#0F172A]">{group}</p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-[10px] leading-snug text-[#0F172A]">
+                {followUp
+                  .filter((item) => item.group === group)
+                  .map((item) => (
+                    <li key={item.id} className="flex items-start gap-1.5">
+                      <span className="mt-px inline-block size-2.5 shrink-0 border border-[#475569]" aria-hidden="true" />
+                      <span>
+                        {item.label}
+                        {item.detail ? <span className="block text-[#475569]">{item.detail}</span> : null}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
-      {/* Clinician Notes & Digital QR Footer */}
-      <section className="print-avoid-break mt-3 grid grid-cols-[1fr_1.95in] gap-3">
-        <div className="flex flex-col rounded-xl border border-[#D1D5DB] bg-white p-3">
-          <p className="font-mono text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#6B7280]">
+      {/* Dosing + notes */}
+      <section className="print-avoid-break mt-2.5 grid grid-cols-[1fr_1.85in] gap-2.5">
+        <div className="flex flex-col rounded border border-[#CBD5E1] bg-white p-3">
+          <p className="font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-[#475569]">
             Clinician Notes / Care Plan
           </p>
-          <div className="mt-3 flex flex-1 flex-col justify-between gap-4">
-            <div className="h-px bg-[#E5E7EB]" />
-            <div className="h-px bg-[#E5E7EB]" />
-            <div className="h-px bg-[#E5E7EB]" />
+          <div className="mt-2.5 flex flex-col gap-4">
+            <div className="h-px bg-[#CBD5E1]" />
+            <div className="h-px bg-[#CBD5E1]" />
+            <div className="h-px bg-[#CBD5E1]" />
           </div>
-          <p className="mt-2 font-mono text-[9px] text-[#6B7280]">
-            Follow-up / When to call back: ____________________________
+          <p className="mt-2 font-mono text-[8.5px] text-[#475569]">
+            Follow-up date / when to call back: ______________________________
           </p>
         </div>
-
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#D1D5DB] bg-[#FAF8F5] p-2.5">
-          <div className="shrink-0 rounded-lg bg-white p-1">
-            {shareUrl ? (
-              <QRCodeSVG value={shareUrl} size={66} level="L" bgColor="#FFFFFF" fgColor="#111827" />
-            ) : (
-              <div className="size-[66px] bg-[#E5E7EB]" />
-            )}
+        <div className="flex flex-col gap-1.5 rounded border border-[#CBD5E1] bg-[#F8FAFC] p-2.5">
+          <div className="flex items-center gap-2.5">
+            <div className="shrink-0 bg-white p-1">
+              {shareUrl ? (
+                <QRCodeSVG value={shareUrl} size={62} level="L" bgColor="#FFFFFF" fgColor="#0F172A" />
+              ) : (
+                <div className="size-[62px] bg-[#E2E8F0]" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="font-mono text-[8.5px] font-bold uppercase tracking-[0.12em] text-[#0F172A]">Digital Handoff</p>
+              <p className="mt-0.5 text-[8.5px] leading-snug text-[#475569]">Scan to open the read-only summary.</p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="font-mono text-[8.5px] font-bold uppercase tracking-[0.14em] text-[#111827]">
-              Digital Pass
+          {dosingRef && (
+            <p className="border-t border-[#E2E8F0] pt-1 text-[8px] leading-snug text-[#475569]">
+              OTC reference ({data.weight}): {dosingRef.drug} {dosingRef.doseRange}, {dosingRef.frequency}. Confirm with clinician or
+              pharmacist.
             </p>
-            <p className="mt-0.5 text-[9.5px] leading-snug text-[#4B5563]">
-              Scan to open the clean read-only summary online.
-            </p>
-          </div>
+          )}
         </div>
       </section>
 
-      {/* Legal Disclaimer Footer */}
-      <footer className="mt-3 flex items-center justify-between gap-4 border-t border-[#E5E7EB] pt-2 text-[9px] text-[#6B7280]">
+      <footer className="mt-2.5 flex items-center justify-between gap-4 border-t border-[#CBD5E1] pt-2 text-[8.5px] text-[#475569]">
         <p>
-          <strong className="text-[#374151]">Educational &amp; organizational tool only.</strong> Not medical advice,
-          diagnosis, or triage clearance. In an emergency, call 911.
+          <strong className="text-[#0F172A]">Educational &amp; organizational tool only.</strong> Not medical advice, diagnosis, or triage
+          clearance. In an emergency, call 911.
         </p>
         <p className="shrink-0 font-mono">PediTalk · {data.passId}</p>
       </footer>

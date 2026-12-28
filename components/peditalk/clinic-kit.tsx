@@ -40,21 +40,32 @@ export function ClinicKit() {
   }
 
   return (
-    <div className="clinic-kit-root min-h-screen bg-background px-4 py-6 text-foreground sm:px-6">
+    <div className="clinic-kit-root min-h-screen bg-[#F8FAFC] px-4 py-6 text-foreground sm:px-6">
+      {/* Print-only clinical header */}
+      <header className="hidden print:block print:border-b print:border-[#0F172A] print:pb-2">
+        <p className="text-sm font-extrabold text-[#0F172A]">
+          PediTalk Clinical Handoff / Intake Summary — Waiting-Room Clinic Kit
+        </p>
+        <p className="font-mono text-[10px] text-[#475569]">
+          Printed {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          {clinic.trim() ? ` · ${clinic.trim()}` : ''}
+        </p>
+      </header>
+
       {/* Controls (hidden in print) */}
-      <header className="clinic-kit-no-print mx-auto flex max-w-4xl flex-col gap-4 rounded-[1.75rem] border border-border bg-card p-5 shadow-sm sm:p-6">
+      <header className="clinic-kit-no-print mx-auto flex max-w-4xl flex-col gap-4 rounded-md border border-border bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <LogoMark className="size-10 rounded-xl" />
+            <LogoMark className="size-10 rounded" />
             <div>
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] text-coral">Clinic Kit</p>
-              <h1 className="text-2xl font-extrabold tracking-tight">Waiting-room QR tent cards</h1>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Clinic Kit</p>
+              <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Waiting-room QR tent cards</h1>
             </div>
           </div>
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground"
+            className="flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-[#115E59]"
           >
             <Printer className="size-4" aria-hidden="true" />
             Print kit
@@ -72,7 +83,7 @@ export function ClinicKit() {
               value={clinic}
               onChange={(event) => setClinic(event.target.value.slice(0, 60))}
               placeholder="e.g., Riverside Pediatrics"
-              className="h-11 rounded-2xl border-2 border-border bg-background px-3.5 text-sm font-medium outline-none focus:border-primary"
+              className="h-10 rounded-md border border-border bg-white px-3 text-sm font-medium outline-none focus:border-primary"
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs font-bold">
@@ -80,7 +91,7 @@ export function ClinicKit() {
             <select
               value={medium}
               onChange={(event) => setMedium(event.target.value as 'tent-card' | 'poster' | 'flyer')}
-              className="h-11 rounded-2xl border-2 border-border bg-background px-3.5 text-sm font-semibold outline-none focus:border-primary"
+              className="h-10 rounded-md border border-border bg-white px-3 text-sm font-semibold outline-none focus:border-primary"
             >
               <option value="tent-card">Tent card (3 per page)</option>
               <option value="flyer">Flyer (2 per page)</option>
@@ -95,12 +106,12 @@ export function ClinicKit() {
             value={url}
             onFocus={(event) => event.currentTarget.select()}
             aria-label="Clinic kit tracking URL"
-            className="h-11 min-w-0 flex-1 rounded-2xl border border-border bg-secondary/40 px-3.5 font-mono text-[11px] outline-none"
+            className="h-10 min-w-0 flex-1 rounded-md border border-border bg-[#F8FAFC] px-3 font-mono text-[11px] outline-none"
           />
           <button
             type="button"
             onClick={copy}
-            className="flex h-11 items-center gap-1.5 rounded-full border-2 border-border bg-card px-4 text-xs font-bold"
+            className="flex h-10 items-center gap-1.5 rounded-md border border-border bg-white px-3.5 text-xs font-bold hover:border-primary"
           >
             {copied ? <Check className="size-3.5 text-primary" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
             {copied ? 'Copied' : 'Copy link'}
@@ -112,39 +123,37 @@ export function ClinicKit() {
       </header>
 
       {/* Printable cards */}
-      <main className="mx-auto mt-6 flex max-w-4xl flex-col gap-4 print:mt-0 print:gap-0">
+      <main className="mx-auto mt-6 flex max-w-4xl flex-col gap-4 print:mt-2 print:gap-0">
         {Array.from({ length: cards }).map((_, index) => (
           <article
             key={index}
-            className="clinic-kit-card flex break-inside-avoid flex-col items-center gap-4 rounded-[1.5rem] border-2 border-dashed border-foreground/20 bg-card px-6 py-8 text-center"
+            className="clinic-kit-card flex break-inside-avoid flex-col items-center gap-4 rounded-md border border-border bg-white px-6 py-8 text-center"
           >
             <div className="flex items-center gap-2">
-              <LogoMark className="size-9 rounded-xl" />
-              <span className="text-2xl font-extrabold tracking-tight">
+              <LogoMark className="size-9 rounded" />
+              <span className="text-2xl font-extrabold tracking-tight text-foreground">
                 Pedi<span className="text-primary">Talk</span>
               </span>
             </div>
             <div>
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-[0.2em] text-coral">
-                Before your visit
-              </p>
-              <h2 className="mt-1 text-balance text-2xl font-extrabold leading-tight tracking-tight">
-                Scan to build a 30-second Checkup Pass
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Before your visit</p>
+              <h2 className="mt-1 text-balance text-2xl font-extrabold leading-tight tracking-tight text-foreground">
+                Scan to build a structured Checkup Pass
               </h2>
               <p className="mx-auto mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-muted-foreground">
-                List symptoms, meds, allergies, and your top question. Print a 1-page sheet or share a bilingual summary
-                with your doctor. Free in any browser. Guest Mode, no account needed.
+                List symptoms, meds, allergies, and your top question. Print a one-page clinical sheet or share a
+                bilingual summary with your doctor. Free in any browser. Guest Mode, no account needed.
               </p>
             </div>
-            <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-border">
-              <QRCodeSVG value={url} size={136} level="M" bgColor="#FFFFFF" fgColor="#111827" />
+            <div className="rounded-md border border-border bg-white p-3">
+              <QRCodeSVG value={url} size={136} level="M" bgColor="#FFFFFF" fgColor="#0F172A" />
             </div>
             <div className="flex flex-col items-center gap-1">
-              <p className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em]">
+              <p className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-foreground">
                 <QrCode className="size-3.5 text-primary" aria-hidden="true" />
                 Scan with your phone camera
               </p>
-              <p className="text-xs font-semibold">
+              <p className="text-xs font-semibold text-foreground">
                 {clinic.trim() ? clinic.trim() : 'PediTalk'} ·{' '}
                 <span className="font-mono text-[11px] text-muted-foreground">mypeditalk.com</span>
               </p>
@@ -155,7 +164,7 @@ export function ClinicKit() {
               not a HIPAA-certified EHR portal and does not connect to your clinic&apos;s medical record.
             </p>
             {medium === 'tent-card' && (
-              <p className="clinic-kit-no-print font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60">
+              <p className="clinic-kit-no-print font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                 — fold here · card {index + 1} of {cards} —
               </p>
             )}
